@@ -109,6 +109,22 @@ class DockerfileProfileResolutionTests(unittest.TestCase):
                     "getent group messagebus >/dev/null || groupadd -r messagebus",
                     text,
                 )
+                self.assertIn("--fix-missing install", text)
+                # EOL apt rewrite injected at render time from DEBIAN_APT_ARCHIVE_VERSIONS
+                self.assertIn("{APT_SOURCES_SETUP}", text)
+                # sudo: explicit retries (no $i / $$ escaping); clear lists between attempts
+                self.assertIn("rm -rf /var/lib/apt/lists/*", text)
+                self.assertGreaterEqual(
+                    text.count(
+                        "apt-get clean && rm -rf /var/lib/apt/lists/* && apt-get update"
+                    ),
+                    2,
+                )
+                self.assertNotIn("for i in 1 2 3", text)
+                self.assertNotIn("$$i", text)
+                self.assertNotIn("install -t bullseye sudo", text)
+                if path.name == "debian_11_dockerfile":
+                    self.assertIn("typing_extensions", text)
                 self.assertNotRegex(
                     text,
                     r"apt-get install -y (?!-o)",

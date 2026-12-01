@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:
-    from packaging.requirements import Requirement
+    from packaging.requirements import InvalidRequirement, Requirement
     from packaging.utils import canonicalize_name
 except ImportError:
-    from pip._vendor.packaging.requirements import Requirement
+    from pip._vendor.packaging.requirements import InvalidRequirement, Requirement
     from pip._vendor.packaging.utils import canonicalize_name
 
 
@@ -27,7 +27,11 @@ def managed_distribution_names(requirements_txt: list[str]) -> list[str]:
         line = requirement.strip()
         if not line:
             continue
-        names.append(canonicalize_name(Requirement(line).name))
+        try:
+            names.append(canonicalize_name(Requirement(line).name))
+        except InvalidRequirement:
+            # Bare ``git+…`` / other non-PEP-508 lines: skip for lock names.
+            continue
     return sorted(set(names))
 
 

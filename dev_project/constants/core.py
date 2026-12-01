@@ -138,8 +138,10 @@ DEFAULT_VENV_BOOTSTRAP = [
     "wheel",
 ]
 VENV_BOOTSTRAP_PACKAGES = {
-    "3.7": ["cython<3.0", "setuptools==59.6.0", "wheel"],
-    "3.8": ["cython<3.0", "setuptools==59.6.0", "wheel"],
+    # setuptools 58+ dropped use_2to3; Odoo 11 (and similar) still ship
+    # feedparser/suds-jurko/vatnumber that require it → keep 57.5.0 on 3.7/3.8.
+    "3.7": ["cython<3.0", "setuptools==57.5.0", "wheel"],
+    "3.8": ["cython<3.0", "setuptools==57.5.0", "wheel"],
     "3.9": ["cython<3.0", "setuptools==65.5.0", "wheel"],
     "3.10": ["setuptools==69.5.1", "cython<3.0", "wheel<0.46"],
     "3.11": ["cython<3.0", "setuptools==75.1.0", "wheel"],
@@ -159,6 +161,14 @@ DISTRO_INFO = {
         "13": "trixie",
     },
 }
+
+# Debian versions whose apt pools are no longer complete on live mirrors
+# (deb.debian.org / country mirrors). After LTS/EOL, indexes may still list
+# packages while .deb files 404 — point base Dockerfiles at archive.debian.org.
+# Add a version here deliberately when the next release leaves the live mirrors.
+DEBIAN_APT_ARCHIVE_VERSIONS = frozenset({"11"})
+DEBIAN_APT_ARCHIVE_MIRROR = "http://archive.debian.org/debian"
+DEBIAN_APT_ARCHIVE_SECURITY_MIRROR = "http://archive.debian.org/debian-security"
 
 # git rev-parse --abbrev-ref HEAD
 ODOO_LATEST_VERSION = "20.0"
@@ -250,6 +260,7 @@ ODOO_AUTORELOAD_INOTIFY_REQUIREMENT = "inotify"
 
 # Odoo core type stubs for IDE static analysis (developer scenario only).
 # Source: https://github.com/odoo-ide/odoo-stubs — branches X.0 per Odoo major; not needed >= 19.
+# Older branches publish distribution name odooN-stubs (e.g. odoo11-stubs); 17+ use odoo-stubs.
 ODOO_STUBS_MIN_ODOO_MAJOR_WITH_BUILTIN_TYPING = 19
 ODOO_STUBS_PACKAGE_NAMES = ("odoo-stubs", "odoo_stubs")
 ODOO_STUBS_GIT_REPO = "https://github.com/odoo-ide/odoo-stubs.git"

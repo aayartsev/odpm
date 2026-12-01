@@ -364,6 +364,13 @@ class ConfigDefaultsFactoryTests(unittest.TestCase):
         self.assertTrue(packages)
         self.assertEqual(packages, constants.VENV_BOOTSTRAP_PACKAGES["3.14"])
 
+    def test_python_37_bootstrap_keeps_setuptools_with_2to3(self):
+        """Odoo 11 requirements (feedparser/suds-jurko) need setuptools < 58."""
+        packages = get_venv_bootstrap_packages("3.7")
+        self.assertIn("setuptools==57.5.0", packages)
+        packages_38 = get_venv_bootstrap_packages("3.8")
+        self.assertIn("setuptools==57.5.0", packages_38)
+
 
 class DeprecatedConfigHandlerTests(unittest.TestCase):
     def test_check_for_config_renames_legacy_config_json(self):

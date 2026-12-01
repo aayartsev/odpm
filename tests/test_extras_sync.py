@@ -22,6 +22,16 @@ class ExtrasSyncHelpersTests(unittest.TestCase):
         )
         self.assertEqual(names, ["pyjwt", "zeep"])
 
+    def test_managed_distribution_names_skips_bare_git_urls(self) -> None:
+        names = managed_distribution_names(
+            [
+                "requests==2.31.0",
+                "git+https://github.com/odoo-ide/odoo-stubs.git@11.0",
+                "odoo11-stubs @ git+https://github.com/odoo-ide/odoo-stubs.git@11.0",
+            ]
+        )
+        self.assertEqual(names, ["odoo11-stubs", "requests"])
+
     def test_compute_extras_stamp_changes_when_requirements_change(self) -> None:
         first = compute_extras_stamp(["requests==2.31.0"])
         second = compute_extras_stamp(["requests==2.31.0", "debugpy==1.7.0"])

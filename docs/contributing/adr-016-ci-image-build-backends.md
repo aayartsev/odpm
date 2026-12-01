@@ -19,7 +19,7 @@ Accepted (4.7).
    - docker: `docker push <tag>` после build;
    - kaniko: `--destination=<tag>` при push; иначе `--no-push --tar-path=…/odpm-ci-image.tar`.
 5. **Kaniko и base image:** base собирается тем же `ImageBuildBackend`; при `kaniko` base **всегда** пушится в `ODPM_BASE_IMAGE_REGISTRY` (обязателен). См. [ADR-019](adr-019-kaniko-base-image-build.md).
-6. **Noninteractive apt в base Dockerfile:** шаблоны `debian_*_dockerfile*` задают `ENV DEBIAN_FRONTEND=noninteractive` и `apt-get … -o Dpkg::Options::=--force-confdef/old`, чтобы при kaniko `direct` (общий `/etc` с хостом) dpkg не спрашивал conffile без TTY. См. ADR-019.
+6. **Noninteractive apt в base Dockerfile:** шаблоны `debian_*_dockerfile*` задают `ENV DEBIAN_FRONTEND=noninteractive` и `apt-get … -o Dpkg::Options::=--force-confdef/old --fix-missing install …`. Установка `sudo` — явные повторы с `clean`/очисткой lists (без `$i` в Dockerfile). Релизы из `DEBIAN_APT_ARCHIVE_VERSIONS` (сейчас Debian 11) при рендере получают `RUN`, который переводит apt на `archive.debian.org` (live-зеркала после EOL отдают индексы без `.deb` → 404). См. ADR-019.
 7. **Вне скоупа:** Buildah/podman, генерация K8s Job YAML, CLI `--build-base-image`.
 
 ### ImageBuildSpec

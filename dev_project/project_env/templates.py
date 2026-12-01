@@ -4,6 +4,7 @@ import os
 from typing import TYPE_CHECKING, Any
 
 from .. import constants
+from ..apt_archive import debian_apt_archive_sources_setup
 from ..translations import _
 from ..config.odoo_conf import odoo_conf_on_disk_needs_regeneration
 
@@ -14,10 +15,11 @@ if TYPE_CHECKING:
 def render_dockerfile_content(host_ctx: Any) -> str:
     """Render root Dockerfile text from the project's ``.odpm`` template."""
     policy = host_ctx.policy
+    settings = host_ctx.project_settings
     with open(host_ctx.docker_layout.project_dockerfile_template_path) as reader:
         content = reader.read()
     content = content.format(
-        PROCESSOR_ARCH=host_ctx.project_settings.arch,
+        PROCESSOR_ARCH=settings.arch,
         CONTAINER_USER_UID=policy.runtime_unix_uid(),
         CONTAINER_USER_GID=policy.runtime_unix_gid(),
         CONTAINER_USER=policy.runtime_unix_user(),
@@ -26,10 +28,14 @@ def render_dockerfile_content(host_ctx: Any) -> str:
         CURRENT_USER_GID=policy.runtime_unix_gid(),
         CURRENT_USER=policy.runtime_unix_user(),
         CURRENT_PASSWORD=policy.runtime_unix_password(),
-        PYTHON_VERSION=host_ctx.project_settings.python_version,
-        DISTRO_NAME=host_ctx.project_settings.distro_name,
-        DISTRO_VERSION=host_ctx.project_settings.distro_version,
-        DISTRO_VERSION_CODENAME=host_ctx.project_settings.distro_version_codename,
+        PYTHON_VERSION=settings.python_version,
+        DISTRO_NAME=settings.distro_name,
+        DISTRO_VERSION=settings.distro_version,
+        DISTRO_VERSION_CODENAME=settings.distro_version_codename,
+        APT_SOURCES_SETUP=debian_apt_archive_sources_setup(
+            settings.distro_name,
+            settings.distro_version,
+        ),
     )
     return content.replace(
         _("If you want drop this file to default values, just delete it"),

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from .config import AssembledProject
 from ..errors import ConfigError
 from ..translations import _
-from .bootstrap import normalize_project_requirements
+from .bootstrap_phases import normalize_project_requirements
 
 
 _logger = get_module_logger(__name__)
