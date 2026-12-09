@@ -281,7 +281,7 @@ flowchart TB
 - **Один** `bake_venv` / `install_fresh`
 - Lock hash = f(python, distro, odoo_version, requirements, venv_mode, arch)
 - CI image **immutable**; dev — **mutable venv** с быстрым incremental sync
-- **uv** в Debian 12/13 образах; `bake_venv.detect_uv()` / fallback на pip
+- **uv** в Debian 12/13 образах; `bake_venv.detect_uv()` / нет uv → pip; при ошибке распаковки sdist в uv → один раз pip (`ODPM_VENV_INSTALLER`)
 - **Горизонт 4.8:** shared wheel cache (`ODPM_WHEEL_CACHE_ROOT`) для fleet workers
 
 ---

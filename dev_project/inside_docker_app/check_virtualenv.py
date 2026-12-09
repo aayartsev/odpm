@@ -10,6 +10,7 @@ from ..bake_venv import (
     build_spec_from_config,
     detect_uv_info,
     install_fresh,
+    resolve_use_uv,
     run_pip_command,
     venv_python_path,
 )
@@ -50,7 +51,7 @@ class VirtualenvChecker:
         self.venv_lock_hash = config.venv_lock_hash
         self.arch = config.arch
         self.uv_info = detect_uv_info()
-        self.use_uv = self.uv_info["installed"]
+        self.use_uv = resolve_use_uv()
         if self.venv_mode == constants.VENV_MODE_BAKED:
             self.ensure_baked_venv()
         else:

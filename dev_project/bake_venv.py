@@ -90,6 +90,11 @@ class VenvInstallSpec:
 
 _INSTALL_ATTEMPTS = 3
 _INSTALL_BACKOFF_SEC = (1.0, 2.0, 4.0)
+_UV_EXTRACT_FAILURE_MARKERS = (
+    "invalid tar",
+    "failed to extract",
+    "invalid tar identity",
+)
 
 
 def _uv_cache_dir() -> str:
@@ -369,6 +374,30 @@ def detect_uv() -> bool:
     return bool(detect_uv_info().get("installed"))
 
 
+def resolve_use_uv() -> bool:
+    """Resolve whether install/create should use uv (``ODPM_VENV_INSTALLER``)."""
+    raw = (os.environ.get(constants.ODPM_VENV_INSTALLER_ENV) or "").strip().lower()
+    if raw and raw not in constants.VENV_INSTALLER_VALUES:
+        _logger.warning(
+            "Invalid %s=%r (use auto, uv, pip); using auto",
+            constants.ODPM_VENV_INSTALLER_ENV,
+            raw,
+        )
+        raw = constants.VENV_INSTALLER_AUTO
+    if raw == constants.VENV_INSTALLER_PIP:
+        return False
+    if raw == constants.VENV_INSTALLER_UV:
+        info = detect_uv_info()
+        if not info.get("installed"):
+            detail = info.get("error") or "Executable 'uv' not found in PATH"
+            raise VenvError(
+                f"{constants.ODPM_VENV_INSTALLER_ENV}=uv but uv is unavailable: "
+                f"{detail}"
+            )
+        return True
+    return detect_uv()
+
+
 def evaluate_marker(condition_text: str) -> bool:
     marker = Marker(condition_text)
     return marker.evaluate(default_environment())
@@ -437,6 +466,45 @@ def _make_pip_runner(spec: VenvInstallSpec, use_uv: bool) -> PipRunner:
     )
 
 
+def _is_uv_extract_failure(output: str) -> bool:
+    lowered = (output or "").lower()
+    return any(marker in lowered for marker in _UV_EXTRACT_FAILURE_MARKERS)
+
+
+def _uv_install_argv_to_pip(argv: list[str]) -> list[str]:
+    """Map ``uv pip install …`` argv to ``venv_python -m pip install …``."""
+    if not argv or argv[0] != "uv":
+        raise VenvError(f"Cannot convert non-uv install argv: {' '.join(argv)}")
+    venv_python: str | None = None
+    rest: list[str] = []
+    i = 1
+    while i < len(argv):
+        token = argv[i]
+        if token == "--python":
+            if i + 1 >= len(argv):
+                raise VenvError("uv install argv missing --python value")
+            venv_python = argv[i + 1]
+            i += 2
+            continue
+        if token.startswith("--link-mode"):
+            if token == "--link-mode":
+                i += 2
+            else:
+                i += 1
+            continue
+        rest.append(token)
+        i += 1
+    if not venv_python:
+        raise VenvError(
+            "uv install argv missing --python; cannot fall back to pip"
+        )
+    if len(rest) < 2 or rest[0] != "pip" or rest[1] != "install":
+        raise VenvError(
+            f"Unexpected uv install argv after strip: {' '.join(rest)}"
+        )
+    return [venv_python, "-m", "pip", "install", *rest[2:]]
+
+
 def _run_subprocess(cmd: list[str], *, cwd: str) -> None:
     result = subprocess.run(cmd, cwd=cwd, check=False)
     if result.returncode != 0:
@@ -448,12 +516,41 @@ def _run_subprocess(cmd: list[str], *, cwd: str) -> None:
         )
 
 
+def _run_install_subprocess(cmd: list[str], *, cwd: str) -> None:
+    """Run install with live stdout tee and capture for extract detection."""
+    proc = subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+    chunks: list[str] = []
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        chunks.append(line)
+        sys.stdout.write(line)
+        sys.stdout.flush()
+    returncode = proc.wait()
+    output = "".join(chunks)
+    if returncode != 0:
+        rendered = " ".join(cmd)
+        _logger.error("Command failed (exit %s): %s", returncode, rendered)
+        raise VenvError(
+            f"Command failed (exit {returncode}): {rendered}",
+            exit_code=returncode,
+            output=output,
+        )
+
+
 def _run_install_with_retries(cmd: list[str], *, cwd: str) -> None:
-    """Retry pip/uv install on transient download/extract failures."""
+    """Retry pip/uv install on transient failures; pip once on uv extract errors."""
     last_error: VenvError | None = None
+    use_uv = bool(cmd) and cmd[0] == "uv"
     for attempt in range(1, _INSTALL_ATTEMPTS + 1):
         try:
-            _run_subprocess(cmd, cwd=cwd)
+            _run_install_subprocess(cmd, cwd=cwd)
             return
         except VenvError as exc:
             last_error = exc
@@ -465,6 +562,14 @@ def _run_install_with_retries(cmd: list[str], *, cwd: str) -> None:
                 exc.exit_code,
                 rendered,
             )
+            if use_uv and _is_uv_extract_failure(exc.output or ""):
+                pip_cmd = _uv_install_argv_to_pip(cmd)
+                _logger.warning(
+                    "uv extract failed; retrying with pip: %s",
+                    " ".join(pip_cmd),
+                )
+                _run_install_subprocess(pip_cmd, cwd=cwd)
+                return
             if attempt >= _INSTALL_ATTEMPTS:
                 break
             _clear_uv_download_cache()
@@ -566,7 +671,7 @@ def install_fresh(
     lock_hash: str | None = None,
 ) -> None:
     if use_uv is None:
-        use_uv = detect_uv()
+        use_uv = resolve_use_uv()
     pip = _make_pip_runner(spec, use_uv)
     create_venv(spec, use_uv)
     activate_venv(spec)

@@ -8,7 +8,11 @@ class ContainerError(Exception):
 
 
 class VenvError(ContainerError):
-    pass
+    def __init__(
+        self, message: str, *, exit_code: int = 1, output: str = ""
+    ) -> None:
+        self.output = output
+        super().__init__(message, exit_code=exit_code)
 
 
 class ConfigValidationError(ContainerError):

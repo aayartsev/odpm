@@ -66,6 +66,7 @@ ODOO_PLATFORM_DIR=/work/client/odoo/19.0
 | `ODPM_KANIKO_EXECUTOR_SUDO` | `1` / `true` / `yes` — prepend `sudo -n` before executor in `direct` when wrapper unset; requires passwordless sudo | off |
 | `ODPM_BASE_IMAGE_REGISTRY` | Registry prefix for the base image when using `kaniko` (required for daemonless base) | empty |
 | `ODPM_BASE_IMAGE_PROFILE` | Override base Dockerfile profile: `full`, `medium`, or `ci` (process env wins; invalid → scenario default). Does not change other scenario policy — see [ADR-007](https://github.com/aayartsev/odpm/blob/4.7.0-dev/docs/contributing/adr-007-base-image-profiles.md) | from `ODPM_SCENARIO` |
+| `ODPM_VENV_INSTALLER` | Venv package installer (`bake_venv` / fresh in container): `auto` — use `uv` when on PATH, else pip; `pip` — never call uv; `uv` — require uv (error if missing). On uv sdist extract failures (`Invalid tar`, etc.) odpm retries the same install once with pip. Wheel dirs (`UV_FIND_LINKS` / `--find-links`) are an accelerator, not a substitute. Invalid value → warning and `auto` | `auto` |
 | `ODPM_LOCALE` | odpm message language, e.g. `ru_RU` | from system | see [locale.md](locale.md) |
 | `PATH_TO_SSH_KEY` | SSH key path for git (rarely needed) | empty |
 | `ODPM_SECRETS_PROVIDER` | Override secrets provider type (`file` / `infisical` / plugin id). Weaker than `--secrets-provider`; `--secrets-file` still forces `file`. The wizard **does not** prompt for this key. | `file` |

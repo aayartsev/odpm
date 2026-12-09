@@ -64,6 +64,7 @@ ODOO_PLATFORM_DIR=/work/client/odoo/19.0
 | `ODPM_KANIKO_EXECUTOR_SUDO` | `1` / `true` / `yes` — prepend `sudo -n` перед executor в `direct`, если wrapper не задан; нужен passwordless sudo | выкл. |
 | `ODPM_BASE_IMAGE_REGISTRY` | Prefикс registry для base image при `kaniko` (обязателен для daemonless base) | пусто |
 | `ODPM_BASE_IMAGE_PROFILE` | Override профиля base Dockerfile: `full`, `medium` или `ci` (слабее process env; невалидное значение → дефолт сценария). Не меняет остальную политику сценария — см. [ADR-007](https://github.com/aayartsev/odpm/blob/4.7.0-dev/docs/contributing/adr-007-base-image-profiles.md) | из `ODPM_SCENARIO` |
+| `ODPM_VENV_INSTALLER` | Установщик пакетов в venv (`bake_venv` / fresh в контейнере): `auto` — `uv` если есть в PATH, иначе pip; `pip` — никогда не вызывать uv; `uv` — требовать uv (ошибка, если бинаря нет). При ошибке распаковки sdist в uv (`Invalid tar` и т.п.) odpm один раз повторяет установку через pip. Каталоги колёс (`UV_FIND_LINKS` / `--find-links`) — ускоритель, не замена. Невалидное значение → предупреждение и `auto` | `auto` |
 | `ODPM_LOCALE` | Язык сообщений odpm, напр. `ru_RU` | берется из системы | см. [locale.md](locale.md) |
 | `PATH_TO_SSH_KEY` | Путь к ключу SSH для git (редко нужен) | пусто |
 | `ODPM_SECRETS_PROVIDER` | Override type провайдера секретов (`file` / `infisical` / id плагина). Слабее `--secrets-provider`; `--secrets-file` всё равно форсит `file`. Визард **не** спрашивает этот ключ. | `file` |

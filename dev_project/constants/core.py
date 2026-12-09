@@ -294,6 +294,17 @@ VENV_IMPORT_SMOKE_MODULES = (
 VENV_EXTRAS_LOCK_BASENAME = ".extras.lock"
 VENV_EXTRAS_REQUIREMENTS_BASENAME = ".extras-requirements.txt"
 
+# Prefer uv when present (auto); force pip; or require uv (fail if missing).
+ODPM_VENV_INSTALLER_ENV = "ODPM_VENV_INSTALLER"
+VENV_INSTALLER_AUTO = "auto"
+VENV_INSTALLER_UV = "uv"
+VENV_INSTALLER_PIP = "pip"
+VENV_INSTALLER_VALUES = (
+    VENV_INSTALLER_AUTO,
+    VENV_INSTALLER_UV,
+    VENV_INSTALLER_PIP,
+)
+
 # Installed with Odoo requirements even when absent from odoo/requirements.txt.
 ODOO_VENV_IMPLICIT_PACKAGES = (
     "decorator",

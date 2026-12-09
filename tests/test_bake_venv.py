@@ -8,7 +8,9 @@ from unittest.mock import MagicMock, patch
 from dev_project.bake_venv import (
     PipRunner,
     VenvInstallSpec,
+    _is_uv_extract_failure,
     _make_pip_runner,
+    _uv_install_argv_to_pip,
     activate_venv,
     apply_venv_env,
     build_spec_from_config,
@@ -21,6 +23,7 @@ from dev_project.bake_venv import (
     patch_odoo_requirements_libsass_line,
     resolve_gevent_requirement,
     resolve_libsass_requirement,
+    resolve_use_uv,
     run_pip_command,
 )
 from dev_project import constants
@@ -69,7 +72,7 @@ class RunPipCommandTests(unittest.TestCase):
 
 
 class PipRunnerTests(unittest.TestCase):
-    @patch("dev_project.bake_venv._run_subprocess")
+    @patch("dev_project.bake_venv._run_install_subprocess")
     def test_install_odoo_requirement_packages_installs_implicit_packages(self, mock_run):
         pip = PipRunner(base_cmd=["uv"], pip_extra_args=["--link-mode=copy"], cwd="/home/odoo")
 
@@ -86,7 +89,7 @@ class PipRunnerTests(unittest.TestCase):
             msg=f"expected implicit decorator install, got: {install_calls}",
         )
 
-    @patch("dev_project.bake_venv._run_subprocess")
+    @patch("dev_project.bake_venv._run_install_subprocess")
     def test_install_builds_list_argv(self, mock_run):
         pip = PipRunner(base_cmd=["uv"], pip_extra_args=["--link-mode=copy"], cwd="/home/odoo")
         pip.install("setuptools", "wheel")
@@ -97,10 +100,8 @@ class PipRunnerTests(unittest.TestCase):
 
     @patch("dev_project.bake_venv.time.sleep", return_value=None)
     @patch("dev_project.bake_venv._clear_uv_download_cache")
-    @patch("dev_project.bake_venv._run_subprocess")
+    @patch("dev_project.bake_venv._run_install_subprocess")
     def test_install_retries_then_succeeds(self, mock_run, mock_clear, _mock_sleep):
-        from dev_project.inside_docker_app.exceptions import VenvError
-
         mock_run.side_effect = [
             VenvError("fail", exit_code=1),
             None,
@@ -112,10 +113,8 @@ class PipRunnerTests(unittest.TestCase):
 
     @patch("dev_project.bake_venv.time.sleep", return_value=None)
     @patch("dev_project.bake_venv._clear_uv_download_cache")
-    @patch("dev_project.bake_venv._run_subprocess")
+    @patch("dev_project.bake_venv._run_install_subprocess")
     def test_install_retries_exhausted(self, mock_run, mock_clear, _mock_sleep):
-        from dev_project.inside_docker_app.exceptions import VenvError
-
         mock_run.side_effect = VenvError("fail", exit_code=7)
         pip = PipRunner(base_cmd=["uv"], pip_extra_args=[], cwd="/home/odoo")
         with self.assertRaises(VenvError) as ctx:
@@ -123,6 +122,201 @@ class PipRunnerTests(unittest.TestCase):
         self.assertEqual(ctx.exception.exit_code, 7)
         self.assertEqual(mock_run.call_count, 3)
         self.assertEqual(mock_clear.call_count, 2)
+
+    @patch("dev_project.bake_venv.time.sleep", return_value=None)
+    @patch("dev_project.bake_venv._clear_uv_download_cache")
+    @patch("dev_project.bake_venv._run_install_subprocess")
+    def test_install_extract_failure_falls_back_to_pip(
+        self, mock_run, mock_clear, _mock_sleep
+    ):
+        mock_run.side_effect = [
+            VenvError(
+                "fail",
+                exit_code=1,
+                output="error: Failed to extract archive: Invalid tar",
+            ),
+            None,
+        ]
+        pip = PipRunner(
+            base_cmd=["uv"],
+            pip_extra_args=[
+                "--link-mode=copy",
+                "--find-links",
+                "/tmp/wheels",
+                "--python",
+                "/home/odoo/.venv/bin/python3",
+            ],
+            cwd="/home/odoo",
+        )
+        pip.install("pypdf2==1.26.0")
+        self.assertEqual(mock_run.call_count, 2)
+        mock_clear.assert_not_called()
+        pip_argv = mock_run.call_args_list[1].args[0]
+        self.assertEqual(
+            pip_argv,
+            [
+                "/home/odoo/.venv/bin/python3",
+                "-m",
+                "pip",
+                "install",
+                "--find-links",
+                "/tmp/wheels",
+                "pypdf2==1.26.0",
+            ],
+        )
+
+    @patch("dev_project.bake_venv.time.sleep", return_value=None)
+    @patch("dev_project.bake_venv._clear_uv_download_cache")
+    @patch("dev_project.bake_venv._run_install_subprocess")
+    def test_install_requirements_extract_falls_back_to_pip(
+        self, mock_run, mock_clear, _mock_sleep
+    ):
+        mock_run.side_effect = [
+            VenvError(
+                "fail",
+                exit_code=2,
+                output="Failed to extract: bad sdist",
+            ),
+            None,
+        ]
+        pip = PipRunner(
+            base_cmd=["uv"],
+            pip_extra_args=["--python", "/venv/bin/python3"],
+            cwd="/home/odoo",
+        )
+        pip.install_requirements("/tmp/reqs.txt")
+        self.assertEqual(mock_run.call_count, 2)
+        mock_clear.assert_not_called()
+        self.assertEqual(
+            mock_run.call_args_list[1].args[0],
+            [
+                "/venv/bin/python3",
+                "-m",
+                "pip",
+                "install",
+                "-r",
+                "/tmp/reqs.txt",
+            ],
+        )
+
+    @patch("dev_project.bake_venv.time.sleep", return_value=None)
+    @patch("dev_project.bake_venv._clear_uv_download_cache")
+    @patch("dev_project.bake_venv._run_install_subprocess")
+    def test_install_non_extract_does_not_fallback_to_pip(
+        self, mock_run, mock_clear, _mock_sleep
+    ):
+        mock_run.side_effect = VenvError(
+            "fail", exit_code=7, output="network unreachable"
+        )
+        pip = PipRunner(
+            base_cmd=["uv"],
+            pip_extra_args=["--python", "/venv/bin/python3"],
+            cwd="/home/odoo",
+        )
+        with self.assertRaises(VenvError):
+            pip.install("requests")
+        self.assertEqual(mock_run.call_count, 3)
+        self.assertTrue(all(c.args[0][0] == "uv" for c in mock_run.call_args_list))
+        self.assertEqual(mock_clear.call_count, 2)
+
+
+class UvInstallArgvTests(unittest.TestCase):
+    def test_uv_argv_to_pip_keeps_find_links_drops_link_mode(self):
+        converted = _uv_install_argv_to_pip(
+            [
+                "uv",
+                "pip",
+                "install",
+                "--link-mode=copy",
+                "--find-links",
+                "/cache/wheels",
+                "--python",
+                "/venv/bin/python3",
+                "pkg==1",
+            ]
+        )
+        self.assertEqual(
+            converted,
+            [
+                "/venv/bin/python3",
+                "-m",
+                "pip",
+                "install",
+                "--find-links",
+                "/cache/wheels",
+                "pkg==1",
+            ],
+        )
+
+    def test_uv_argv_to_pip_requires_python(self):
+        with self.assertRaises(VenvError):
+            _uv_install_argv_to_pip(["uv", "pip", "install", "pkg"])
+
+    def test_extract_failure_markers_case_insensitive(self):
+        self.assertTrue(_is_uv_extract_failure("INVALID TAR identity"))
+        self.assertTrue(_is_uv_extract_failure("failed to EXTRACT archive"))
+        self.assertFalse(_is_uv_extract_failure("connection reset"))
+
+
+class ResolveUseUvTests(unittest.TestCase):
+    def test_installer_pip_disables_uv(self):
+        with patch.dict(os.environ, {constants.ODPM_VENV_INSTALLER_ENV: "pip"}):
+            with patch("dev_project.bake_venv.detect_uv", return_value=True):
+                self.assertFalse(resolve_use_uv())
+
+    def test_installer_uv_requires_binary(self):
+        with patch.dict(os.environ, {constants.ODPM_VENV_INSTALLER_ENV: "uv"}):
+            with patch(
+                "dev_project.bake_venv.detect_uv_info",
+                return_value={
+                    "installed": False,
+                    "path": None,
+                    "version": None,
+                    "error": "Executable 'uv' not found in PATH",
+                },
+            ):
+                with self.assertRaises(VenvError) as ctx:
+                    resolve_use_uv()
+        self.assertIn("ODPM_VENV_INSTALLER=uv", str(ctx.exception))
+
+    def test_installer_auto_uses_detect(self):
+        with patch.dict(os.environ, {constants.ODPM_VENV_INSTALLER_ENV: "auto"}):
+            with patch("dev_project.bake_venv.detect_uv", return_value=True) as mock_detect:
+                self.assertTrue(resolve_use_uv())
+                mock_detect.assert_called_once()
+
+    def test_installer_garbage_warns_and_uses_auto(self):
+        with patch.dict(os.environ, {constants.ODPM_VENV_INSTALLER_ENV: "nope"}):
+            with patch("dev_project.bake_venv.detect_uv", return_value=False) as mock_detect:
+                with patch("dev_project.bake_venv._logger.warning") as mock_warn:
+                    self.assertFalse(resolve_use_uv())
+        mock_detect.assert_called_once()
+        mock_warn.assert_called_once()
+
+    @patch("dev_project.bake_venv._make_pip_runner")
+    @patch("dev_project.bake_venv.install_extra_packages")
+    @patch("dev_project.bake_venv.install_odoo_requirement_packages")
+    @patch("dev_project.bake_venv.bootstrap_packages")
+    @patch("dev_project.bake_venv.parse_odoo_requirements", return_value=[])
+    @patch("dev_project.bake_venv.activate_venv")
+    @patch("dev_project.bake_venv.create_venv")
+    def test_install_fresh_respects_installer_pip(
+        self,
+        mock_create,
+        _mock_activate,
+        _mock_parse,
+        _mock_bootstrap,
+        _mock_odoo,
+        _mock_extras,
+        mock_runner,
+    ):
+        mock_runner.return_value = MagicMock()
+        with patch.dict(os.environ, {constants.ODPM_VENV_INSTALLER_ENV: "pip"}):
+            with patch("dev_project.bake_venv.detect_uv", return_value=True):
+                install_fresh(_spec())
+        mock_create.assert_called_once()
+        self.assertFalse(mock_create.call_args.args[1])
+        self.assertFalse(mock_runner.call_args.args[1])
 
     def test_make_pip_runner_uv_targets_venv_python(self):
         spec = _spec(venv_dir="/home/odoo/.venv")
@@ -366,7 +560,7 @@ class PatchOdooRequirementsLibsassTests(unittest.TestCase):
 
 
 class InstallOdooRequirementGeventOverrideTests(unittest.TestCase):
-    @patch("dev_project.bake_venv._run_subprocess")
+    @patch("dev_project.bake_venv._run_install_subprocess")
     def test_install_uses_overridden_gevent_and_patched_requirements(self, mock_run):
         pip = PipRunner(
             base_cmd=["uv"], pip_extra_args=["--link-mode=copy"], cwd="/home/odoo"
