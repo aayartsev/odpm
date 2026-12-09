@@ -107,6 +107,10 @@ class SourcePlanAnalyzeTests(unittest.TestCase):
                 return_value={"platform": "abc"},
             ),
             patch(
+                "dev_project.image_layers.source_plan.resolve_image_digest",
+                return_value="sha256:testdigest",
+            ),
+            patch(
                 "dev_project.image_layers.source_plan.image_ref_exists",
                 side_effect=_presence,
             ),
@@ -130,12 +134,42 @@ class SourcePlanAnalyzeTests(unittest.TestCase):
         self.assertTrue(result.venv_hit)
         self.assertFalse(result.need_deps_trees)
 
+    def test_fail_soft_when_base_digest_unavailable(self):
+        program_dir = str(Path(__file__).resolve().parents[1])
+        with (
+            patch(
+                "dev_project.image_layers.fingerprint._lock_sha_map",
+                return_value={"platform": "abc"},
+            ),
+            patch(
+                "dev_project.image_layers.source_plan.resolve_image_digest",
+                return_value=None,
+            ),
+            patch(
+                "dev_project.image_layers.source_plan._apply_requirements_hash_from_bare",
+            ),
+        ):
+            result = analyze_source_plan(
+                self._config(),
+                program_dir=program_dir,
+                remote=False,
+                ensure_bare=lambda: "/tmp/mirror.git",
+            )
+        self.assertTrue(result.fail_soft)
+        self.assertTrue(result.full_sources)
+        self.assertFalse(result.sources_change_check_active)
+        self.assertTrue(result.need_platform_tree)
+
     def test_fail_soft_on_presence_error(self):
         program_dir = str(Path(__file__).resolve().parents[1])
         with (
             patch(
                 "dev_project.image_layers.fingerprint._lock_sha_map",
                 return_value={"platform": "abc"},
+            ),
+            patch(
+                "dev_project.image_layers.source_plan.resolve_image_digest",
+                return_value="sha256:testdigest",
             ),
             patch(
                 "dev_project.image_layers.source_plan.image_ref_exists",
