@@ -63,7 +63,7 @@ odpm --version
 
 ## Зависимости пакета
 
-- **Depends:** `python3 (>= 3.10)`, `python3-packaging`, `git`
+- **Depends:** `python3 (>= 3.10)`, `python3-packaging`, `python3-jsonschema`, `python3-pluggy`, `python3-ruamel.yaml`, `python3-typing-extensions`, `git`
 - **Recommends:** Docker (`docker.io` / `moby-engine`)
 - Без PyPI runtime-зависимостей
 

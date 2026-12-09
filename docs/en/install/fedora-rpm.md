@@ -69,7 +69,7 @@ Verify checksums from the release `SHA256SUMS`.
 
 ## Package dependencies
 
-- **Requires:** `python3-packaging`, `git`
+- **Requires:** `python3-packaging`, `python3-jsonschema`, `python3-pluggy`, `python3-ruamel-yaml`, `python3-typing-extensions`, `git`
 - **Recommends:** `moby-engine` / `docker`
 
 Installs `/usr/bin/odpm` and `dev_project` under `python3/site-packages`.

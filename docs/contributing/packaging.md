@@ -88,7 +88,7 @@ pip install dist/odpm-*.whl
 odpm --version
 ```
 
-Runtime dependency: `packaging` (declared in `pyproject.toml`; Debian package uses `python3-packaging`).
+Runtime dependencies from `pyproject.toml` must stay in sync with `packaging/odpm.spec` (`Requires` / `BuildRequires`) and `debian/control` (`Depends`): currently `packaging`, `jsonschema`, `pluggy`, `ruamel.yaml`, `typing_extensions` (distro package names differ slightly).
 
 ### PyPI publish
 

@@ -24,6 +24,7 @@ Depends: ${python3:Depends},
          python3-jsonschema,
          python3-pluggy,
          python3-ruamel.yaml,
+         python3-typing-extensions,
          git,
 Recommends: docker.io | moby-engine | docker-ce,
 Description: Odoo Developers Project Manager

@@ -22,11 +22,13 @@ BuildRequires:  python3-packaging
 BuildRequires:  python3-jsonschema
 BuildRequires:  python3-pluggy
 BuildRequires:  python3-ruamel-yaml
+BuildRequires:  python3-typing-extensions
 
 Requires:       python3-packaging
 Requires:       python3-jsonschema
 Requires:       python3-pluggy
 Requires:       python3-ruamel-yaml
+Requires:       python3-typing-extensions
 Requires:       git
 Recommends:     moby-engine
 Recommends:     docker
@@ -64,11 +66,11 @@ Host CLI uses PyPI or distribution Python packages for validation and plugins.
 - Development line 4.8.0-dev (see CHANGELOG.md [Unreleased]).
 * Mon Sep 28 2026 odpm maintainers <odpm-maintainers@noreply.github.com> - 4.7.0-1
 - Stable release 4.7.0 (see CHANGELOG.md and .github/release-notes/4.7.0.md).
-* Mon Jun 23 2026 odpm maintainers <odpm-maintainers@noreply.github.com> - 4.7.0-beta
+* Tue Jun 23 2026 odpm maintainers <odpm-maintainers@noreply.github.com> - 4.7.0-beta
 - Pre-release 4.7.0-beta on 4.7.0-dev (scenario overlays, compose prefix, layered .env, compose network; see CHANGELOG.md).
-* Mon Jun 23 2026 odpm maintainers <odpm-maintainers@noreply.github.com> - 4.6.0-beta
+* Tue Jun 23 2026 odpm maintainers <odpm-maintainers@noreply.github.com> - 4.6.0-beta
 - Pre-release 4.6.0-beta on 4.6.0-dev (debt closure; see CHANGELOG.md).
-* Sun Jun 22 2026 odpm maintainers <odpm-maintainers@noreply.github.com> - 4.5.0-1
+* Mon Jun 22 2026 odpm maintainers <odpm-maintainers@noreply.github.com> - 4.5.0-1
 - Stable release 4.5.0 (roadmap 4.5; see CHANGELOG.md and .github/release-notes/4.5.0.md).
 * Mon Jun 22 2026 odpm maintainers <odpm-maintainers@noreply.github.com> - 4.5.0-beta
 - Pre-release 4.5.0-beta (roadmap 4.5; see CHANGELOG.md and .github/release-notes/4.5.0-beta.md).

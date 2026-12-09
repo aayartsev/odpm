@@ -63,7 +63,7 @@ Verify checksums from the release `SHA256SUMS`.
 
 ## Package dependencies
 
-- **Depends:** `python3 (>= 3.10)`, `python3-packaging`, `git`
+- **Depends:** `python3 (>= 3.10)`, `python3-packaging`, `python3-jsonschema`, `python3-pluggy`, `python3-ruamel.yaml`, `python3-typing-extensions`, `git`
 - **Recommends:** Docker (`docker.io` / `moby-engine`)
 - No PyPI runtime dependencies
 

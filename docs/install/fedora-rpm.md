@@ -67,7 +67,7 @@ odpm --version
 
 ## Зависимости пакета
 
-- **Requires:** `python3-packaging`, `git`
+- **Requires:** `python3-packaging`, `python3-jsonschema`, `python3-pluggy`, `python3-ruamel-yaml`, `python3-typing-extensions`, `git`
 - **Recommends:** `moby-engine` / `docker`
 
 Пакет ставит `/usr/bin/odpm` и `dev_project` в `python3/site-packages`.
