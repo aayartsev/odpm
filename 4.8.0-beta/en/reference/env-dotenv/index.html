@@ -2475,6 +2475,11 @@
 <td>from <code>ODPM_SCENARIO</code></td>
 </tr>
 <tr>
+<td><code>ODPM_VENV_INSTALLER</code></td>
+<td>Venv package installer (<code>bake_venv</code> / fresh in container): <code>auto</code> — use <code>uv</code> when on PATH, else pip; <code>pip</code> — never call uv; <code>uv</code> — require uv (error if missing). On uv sdist extract failures (<code>Invalid tar</code>, etc.) odpm retries the same install once with pip. Wheel dirs (<code>UV_FIND_LINKS</code> / <code>--find-links</code>) are an accelerator, not a substitute. Invalid value → warning and <code>auto</code></td>
+<td><code>auto</code></td>
+</tr>
+<tr>
 <td><code>ODPM_LOCALE</code></td>
 <td>odpm message language, e.g. <code>ru_RU</code></td>
 <td>from system</td>
