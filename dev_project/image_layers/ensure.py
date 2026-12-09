@@ -32,6 +32,7 @@ from .prune import prune_stale_layer_cache_tags, prune_stale_requested
 from .registry import (
     force_rebuild_requested,
     image_ref_exists,
+    resolve_image_digest,
     retag_image,
 )
 
@@ -300,11 +301,7 @@ def ensure_base(
     force: bool | None = None,
 ) -> str:
     from ..project_env.base_image import BaseImageBuilder
-    from ..project_env.base_image_identity import (
-        base_image_identity_path,
-        expected_base_image_identity,
-        write_base_image_identity,
-    )
+    from ..project_env.base_image_identity import base_image_identity_path
     from ..project_env.services import BaseImageService
 
     builder = BaseImageBuilder(project_env)
@@ -319,12 +316,9 @@ def ensure_base(
         _logger.info("image base ensure: force rebuild")
         image_ref = builder.resolve_base_image_ref()
         builder.build_base_image()
-        write_base_image_identity(
-            project_env.host_ctx.project_dir,
-            expected_base_image_identity(
-                project_env.host_ctx, image_ref=image_ref
-            ),
-        )
+        digest = builder.resolve_base_digest()
+        builder._write_identity(image_ref=image_ref, digest=digest)
+        _logger.info("image base ensure: done %s", image_ref)
         return image_ref
     BaseImageService(project_env).ensure_base_image()
     return builder.resolve_base_image_ref()
@@ -339,18 +333,10 @@ def ensure_platform(
     bootstrap = project_env.bootstrap
     host_ctx = project_env.host_ctx
     program_dir = _program_dir(host_ctx)
-    fp = compute_platform_fingerprint(host_ctx, program_dir=program_dir)
-    ref = layer_image_ref(bootstrap, layer="platform", fingerprint=fp)
     remote = _remote_target(args, host_ctx)
-    if image_ref_exists(
-        ref, remote=remote, force=_force_this_layer(force)
-    ):
-        _logger.info("image platform ensure: skip (exists) %s", ref)
-        _maybe_prune_stale(args, ref, remote=remote)
-        return ref
 
-    _logger.info("image platform ensure: miss — building %s", ref)
-    # Parent base ensure never inherits FORCE for this layer.
+    # Parent base ensure never inherits FORCE for this layer; digest needed
+    # before fingerprint / skip decision.
     _logger.info("image platform ensure: ensuring parent base")
     base_started = time.monotonic()
     base_ref = ensure_base(project_env, force=False)
@@ -359,6 +345,27 @@ def ensure_platform(
         _elapsed_s(base_started),
         base_ref,
     )
+    base_digest = resolve_image_digest(base_ref, remote=remote)
+    if not base_digest:
+        raise PipelineError(
+            _(
+                "platform ensure requires a digest for base image {REF} "
+                "(crane digest or docker inspect)"
+            ).format(REF=base_ref),
+            exit_code=1,
+        )
+    fp = compute_platform_fingerprint(
+        host_ctx, program_dir=program_dir, base_digest=base_digest
+    )
+    ref = layer_image_ref(bootstrap, layer="platform", fingerprint=fp)
+    if image_ref_exists(
+        ref, remote=remote, force=_force_this_layer(force)
+    ):
+        _logger.info("image platform ensure: skip (exists) %s", ref)
+        _maybe_prune_stale(args, ref, remote=remote)
+        return ref
+
+    _logger.info("image platform ensure: miss — building %s", ref)
     from ..project_env.ci_image import CiImageBuilder
 
     context_dir = Path(host_ctx.project_dir) / ".odpm" / "platform-build-context"
@@ -704,15 +711,26 @@ def ensure_lint(
                 "(odpm install incomplete)"
             ).format(PATH=str(bake_src))
         )
-    platform_fp = compute_platform_fingerprint(host_ctx, program_dir=program_dir)
     parent = platform_ref or args.image_from
     if not parent:
         parent = ensure_platform(project_env, args, force=False)
+    remote = _remote_target(args, host_ctx)
+    base_ref = ensure_base(project_env, force=False)
+    base_digest = resolve_image_digest(base_ref, remote=remote)
+    if not base_digest:
+        raise PipelineError(
+            _(
+                "lint ensure requires a digest for base image {REF}"
+            ).format(REF=base_ref),
+            exit_code=1,
+        )
+    platform_fp = compute_platform_fingerprint(
+        host_ctx, program_dir=program_dir, base_digest=base_digest
+    )
     fp = compute_lint_fingerprint(
         host_ctx, program_dir=program_dir, platform_fp=platform_fp
     )
     ref = layer_image_ref(bootstrap, layer="lint", fingerprint=fp)
-    remote = _remote_target(args, host_ctx)
     if image_ref_exists(
         ref, remote=remote, force=_force_this_layer(force)
     ):

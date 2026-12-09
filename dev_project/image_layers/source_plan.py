@@ -19,8 +19,9 @@ from .fingerprint import (
     compute_platform_fingerprint,
     compute_venv_fingerprint,
     layer_image_ref,
+    resolve_base_image_ref_for_layers,
 )
-from .registry import force_rebuild_requested, image_ref_exists
+from .registry import force_rebuild_requested, image_ref_exists, resolve_image_digest
 
 _logger = get_module_logger(__name__)
 
@@ -139,7 +140,19 @@ def analyze_source_plan(
         if mirror and pin:
             _apply_requirements_hash_from_bare(config, mirror=mirror, pin=pin)
 
-        platform_fp = compute_platform_fingerprint(config, program_dir=program_dir)
+        base_ref = resolve_base_image_ref_for_layers(config, remote=remote)
+        base_digest = resolve_image_digest(base_ref, remote=remote)
+        if not base_digest:
+            return full_sources_result(
+                reason=(
+                    "sources change check: base digest unavailable "
+                    f"for {base_ref}; full materialize"
+                ),
+                fail_soft=True,
+            )
+        platform_fp = compute_platform_fingerprint(
+            config, program_dir=program_dir, base_digest=base_digest
+        )
         platform_ref = layer_image_ref(
             config, layer="platform", fingerprint=platform_fp
         )

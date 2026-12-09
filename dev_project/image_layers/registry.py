@@ -48,14 +48,11 @@ def image_ref_exists(
     return _docker_image_exists(ref)
 
 
-def _crane_digest_exists(ref: str) -> bool:
+def _crane_digest_raw(ref: str, *, raise_on_os_error: bool = False) -> str | None:
+    """Return ``crane digest`` output or ``None`` if missing/unavailable."""
     crane = shutil.which("crane")
     if not crane:
-        message = _(
-            "crane is required to check remote image presence for layered "
-            "CI ensure (install crane or build without registry push)."
-        )
-        raise ConfigError(message)
+        return None
     try:
         completed = subprocess.run(
             [crane, "digest", ref],
@@ -64,12 +61,25 @@ def _crane_digest_exists(ref: str) -> bool:
             text=True,
         )
     except OSError as exc:
-        raise ConfigError(
-            _("failed to run crane digest: {ERR}").format(ERR=exc)
-        ) from exc
-    if completed.returncode == 0 and (completed.stdout or "").strip():
-        return True
-    return False
+        if raise_on_os_error:
+            raise ConfigError(
+                _("failed to run crane digest: {ERR}").format(ERR=exc)
+            ) from exc
+        return None
+    digest = (completed.stdout or "").strip()
+    if completed.returncode == 0 and digest:
+        return digest
+    return None
+
+
+def _crane_digest_exists(ref: str) -> bool:
+    if not shutil.which("crane"):
+        message = _(
+            "crane is required to check remote image presence for layered "
+            "CI ensure (install crane or build without registry push)."
+        )
+        raise ConfigError(message)
+    return _crane_digest_raw(ref, raise_on_os_error=True) is not None
 
 
 def _docker_image_exists(ref: str) -> bool:
@@ -83,6 +93,44 @@ def _docker_image_exists(ref: str) -> bool:
         text=True,
     )
     return completed.returncode == 0
+
+
+def _docker_image_digest(ref: str) -> str | None:
+    docker = shutil.which("docker")
+    if not docker:
+        return None
+    completed = subprocess.run(
+        [
+            docker,
+            "image",
+            "inspect",
+            "--format",
+            "{{if .RepoDigests}}{{index .RepoDigests 0}}{{else}}{{.Id}}{{end}}",
+            ref,
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        return None
+    value = (completed.stdout or "").strip()
+    if not value:
+        return None
+    if "@" in value:
+        return value.rsplit("@", 1)[-1]
+    return value
+
+
+def resolve_image_digest(ref: str, *, remote: bool) -> str | None:
+    """Return content digest for *ref*, or ``None`` if unavailable.
+
+    Remote uses ``crane digest`` (soft: missing crane → ``None``).
+    Local uses ``docker image inspect`` RepoDigests/Id.
+    """
+    if remote:
+        return _crane_digest_raw(ref)
+    return _docker_image_digest(ref)
 
 
 def retag_image(source_ref: str, dest_ref: str, *, remote: bool) -> None:

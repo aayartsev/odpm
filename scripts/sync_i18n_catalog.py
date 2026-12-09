@@ -751,6 +751,14 @@ RU_MESSAGES: dict[str, str] = {
     "git rev-parse HEAD failed in {PATH}: {ERR}": (
         "git rev-parse HEAD не удался в {PATH}: {ERR}"
     ),
+    "lint ensure requires a digest for base image {REF}": (
+        "для lint ensure нужен digest базового образа {REF}"
+    ),
+    "platform ensure requires a digest for base image {REF} "
+    "(crane digest or docker inspect)": (
+        "для platform ensure нужен digest базового образа {REF} "
+        "(crane digest или docker inspect)"
+    ),
     "image lint ensure requires .pre-commit-config.yaml in the "
     "project root after sources prepare": (
         "image lint ensure требует .pre-commit-config.yaml в корне проекта "

@@ -26,8 +26,6 @@ from dev_project.project_env.templates import (
 )
 from dev_project.prepare.steps_template import evaluate_template_dockerfile
 from dev_project.scenario_policy import ScenarioPolicy
-from dev_project.errors import SubprocessError
-
 
 class ProjectTemplatesTests(unittest.TestCase):
     def test_create_project_environment_does_not_set_config_project_env(self):
@@ -275,23 +273,21 @@ class BaseImageBuilderTests(unittest.TestCase):
         env.host_ctx = host_ctx
         return BaseImageBuilder(env)
 
-    @patch("dev_project.project_env.base_image.run_or_raise")
-    def test_base_image_exists_when_image_inspect_succeeds(self, mock_run_or_raise):
-        mock_run_or_raise.return_value = MagicMock(stdout="", stderr="")
+    @patch(
+        "dev_project.project_env.base_image.image_ref_exists",
+        return_value=True,
+    )
+    def test_base_image_exists_when_image_present(self, mock_exists):
         builder = self._builder()
         self.assertTrue(builder.base_image_exists())
-        mock_run_or_raise.assert_called_once_with(
-            ["docker", "image", "inspect", builder.resolve_base_image_ref()]
-        )
+        mock_exists.assert_called_once()
+        self.assertEqual(mock_exists.call_args.kwargs.get("remote"), False)
 
-    @patch("dev_project.project_env.base_image.run_or_raise")
-    def test_base_image_exists_returns_false_when_inspect_fails(self, mock_run_or_raise):
-
-        mock_run_or_raise.side_effect = SubprocessError(
-            "missing",
-            argv=["docker", "image", "inspect", "x"],
-            returncode=1,
-        )
+    @patch(
+        "dev_project.project_env.base_image.image_ref_exists",
+        return_value=False,
+    )
+    def test_base_image_exists_returns_false_when_missing(self, _mock_exists):
         self.assertFalse(self._builder().base_image_exists())
 
     @patch("dev_project.project_env.base_image.get_ci_image_build_backend")
@@ -353,49 +349,56 @@ class BaseImageBuilderTests(unittest.TestCase):
         self.assertTrue(spec.tag.startswith("registry.example.com/odpm/"))
         self.assertTrue(spec.tag.endswith(":latest"))
 
+    @patch("dev_project.project_env.base_image.resolve_image_digest", return_value="sha256:new")
     @patch("dev_project.project_env.base_image.write_base_image_identity")
     @patch.object(BaseImageBuilder, "build_base_image")
-    @patch.object(BaseImageBuilder, "base_image_exists", return_value=False)
     @patch(
-        "dev_project.project_env.base_image.base_image_identity_matches",
+        "dev_project.project_env.base_image.image_ref_exists",
         return_value=False,
     )
     def test_ensure_base_image_builds_when_missing(
-        self, _mock_matches, _mock_exists, mock_build, mock_write_identity
+        self, _mock_exists, mock_build, mock_write_identity, _mock_digest
     ):
         self._builder().ensure_base_image()
         mock_build.assert_called_once()
         mock_write_identity.assert_called_once()
+        self.assertEqual(
+            mock_write_identity.call_args.args[1].get("digest"), "sha256:new"
+        )
 
+    @patch("dev_project.project_env.base_image.resolve_image_digest", return_value="sha256:x")
     @patch("dev_project.project_env.base_image.write_base_image_identity")
     @patch.object(BaseImageBuilder, "build_base_image")
-    @patch.object(BaseImageBuilder, "base_image_exists", return_value=True)
     @patch(
-        "dev_project.project_env.base_image.base_image_identity_matches",
-        return_value=False,
+        "dev_project.project_env.base_image.image_ref_exists",
+        return_value=True,
     )
     @patch(
         "dev_project.project_env.base_image.read_base_image_identity",
         return_value=None,
     )
-    def test_ensure_base_image_logs_missing_stamp(
+    def test_ensure_base_image_miss_when_stamp_missing(
         self,
         _mock_read,
-        _mock_matches,
         _mock_exists,
         mock_build,
         _mock_write_identity,
+        _mock_digest,
     ):
         with self.assertLogs("dev_project.project_env.base_image", level="INFO") as logs:
             self._builder().ensure_base_image()
         self.assertTrue(
-            any("missing identity stamp" in message for message in logs.output)
+            any("missing_identity_stamp" in message for message in logs.output)
         )
         mock_build.assert_called_once()
 
+    @patch("dev_project.project_env.base_image.resolve_image_digest", return_value="sha256:x")
     @patch("dev_project.project_env.base_image.write_base_image_identity")
     @patch.object(BaseImageBuilder, "build_base_image")
-    @patch.object(BaseImageBuilder, "base_image_exists", return_value=True)
+    @patch(
+        "dev_project.project_env.base_image.image_ref_exists",
+        return_value=True,
+    )
     @patch(
         "dev_project.project_env.base_image.base_image_identity_matches",
         return_value=False,
@@ -428,6 +431,7 @@ class BaseImageBuilderTests(unittest.TestCase):
         _mock_exists,
         mock_build,
         _mock_write_identity,
+        _mock_digest,
     ):
         with self.assertLogs("dev_project.project_env.base_image", level="INFO") as logs:
             self._builder().ensure_base_image()
@@ -436,9 +440,13 @@ class BaseImageBuilderTests(unittest.TestCase):
         )
         mock_build.assert_called_once()
 
+    @patch("dev_project.project_env.base_image.resolve_image_digest", return_value="sha256:new")
     @patch("dev_project.project_env.base_image.write_base_image_identity")
     @patch.object(BaseImageBuilder, "build_base_image")
-    @patch.object(BaseImageBuilder, "base_image_exists", return_value=True)
+    @patch(
+        "dev_project.project_env.base_image.image_ref_exists",
+        return_value=True,
+    )
     @patch(
         "dev_project.project_env.base_image.base_image_identity_matches",
         return_value=False,
@@ -454,23 +462,88 @@ class BaseImageBuilderTests(unittest.TestCase):
         },
     )
     def test_ensure_base_image_rebuilds_when_identity_mismatch(
-        self, _mock_read, _mock_matches, _mock_exists, mock_build, mock_write_identity
+        self,
+        _mock_read,
+        _mock_matches,
+        _mock_exists,
+        mock_build,
+        mock_write_identity,
+        _mock_digest,
     ):
         self._builder().ensure_base_image()
         mock_build.assert_called_once()
         mock_write_identity.assert_called_once()
 
+    @patch(
+        "dev_project.project_env.base_image.resolve_image_digest",
+        return_value="sha256:same",
+    )
     @patch.object(BaseImageBuilder, "build_base_image")
-    @patch.object(BaseImageBuilder, "base_image_exists", return_value=True)
+    @patch(
+        "dev_project.project_env.base_image.image_ref_exists",
+        return_value=True,
+    )
     @patch(
         "dev_project.project_env.base_image.base_image_identity_matches",
         return_value=True,
     )
+    @patch(
+        "dev_project.project_env.base_image.read_base_image_identity",
+        return_value={
+            "user": "odoo",
+            "uid": "1000",
+            "gid": "1000",
+            "base_image_profile": "ci",
+            "dockerfile_sha256": "abc",
+            "digest": "sha256:same",
+        },
+    )
     def test_ensure_base_image_skips_when_image_and_identity_match(
-        self, _mock_matches, _mock_exists, mock_build
+        self, _mock_read, _mock_matches, _mock_exists, mock_build, _mock_digest
     ):
         self._builder().ensure_base_image()
         mock_build.assert_not_called()
+
+    @patch(
+        "dev_project.project_env.base_image.resolve_image_digest",
+        return_value="sha256:new",
+    )
+    @patch("dev_project.project_env.base_image.write_base_image_identity")
+    @patch.object(BaseImageBuilder, "build_base_image")
+    @patch(
+        "dev_project.project_env.base_image.image_ref_exists",
+        return_value=True,
+    )
+    @patch(
+        "dev_project.project_env.base_image.base_image_identity_matches",
+        return_value=True,
+    )
+    @patch(
+        "dev_project.project_env.base_image.read_base_image_identity",
+        return_value={
+            "user": "odoo",
+            "uid": "1000",
+            "gid": "1000",
+            "base_image_profile": "ci",
+            "dockerfile_sha256": "abc",
+            "digest": "sha256:old",
+        },
+    )
+    def test_ensure_base_image_miss_on_digest_drift(
+        self,
+        _mock_read,
+        _mock_matches,
+        _mock_exists,
+        mock_build,
+        _mock_write,
+        _mock_digest,
+    ):
+        with self.assertLogs("dev_project.project_env.base_image", level="INFO") as logs:
+            self._builder().ensure_base_image()
+        self.assertTrue(
+            any("base_digest_drift" in message for message in logs.output)
+        )
+        mock_build.assert_called_once()
 
 
 class BaseImageServiceTests(unittest.TestCase):

@@ -62,7 +62,7 @@ ODOO_PLATFORM_DIR=/work/client/odoo/19.0
 | `ODPM_KANIKO_EXECUTOR_IMAGE` | Executor image for `docker-run` mode | `gcr.io/kaniko-project/executor:v1.23.2` |
 | `ODPM_KANIKO_EXECUTOR_BIN` | Executor binary for `direct` mode | `executor` |
 | `ODPM_KANIKO_EXECUTOR_WRAPPER` | Optional argv prefix for `direct` (wrapper script that runs executor as root); recommended on non-root CI | empty |
-| `ODPM_KANIKO_EXECUTOR_EXTRA_FLAGS` | Extra Kaniko executor flags (e.g. `--kaniko-dir=/tmp/kaniko`) | empty |
+| `ODPM_KANIKO_EXECUTOR_EXTRA_FLAGS` | Extra Kaniko executor flags in both `direct` and `docker-run` (e.g. `--kaniko-dir=/tmp/kaniko`, `--cache=true --cache-repo=…`). odpm does not set or clear cache itself | empty |
 | `ODPM_KANIKO_EXECUTOR_SUDO` | `1` / `true` / `yes` — prepend `sudo -n` before executor in `direct` when wrapper unset; requires passwordless sudo | off |
 | `ODPM_BASE_IMAGE_REGISTRY` | Registry prefix for the base image when using `kaniko` (required for daemonless base) | empty |
 | `ODPM_BASE_IMAGE_PROFILE` | Override base Dockerfile profile: `full`, `medium`, or `ci` (process env wins; invalid → scenario default). Does not change other scenario policy — see [ADR-007](https://github.com/aayartsev/odpm/blob/4.7.0-dev/docs/contributing/adr-007-base-image-profiles.md) | from `ODPM_SCENARIO` |

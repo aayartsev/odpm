@@ -19,6 +19,11 @@ PLAN_L10N_RU: dict[str, str] = {
     "image lint ensure": "ensure слоя lint",
     "image layer analysis": "анализ слоёв образа",
     "image platform ensure": "ensure слоя platform",
+    "platform ensure (base digest unavailable; "
+    "fingerprint deferred until ensure)": (
+        "ensure platform (digest базы недоступен; "
+        "отпечаток откладывается до ensure)"
+    ),
     "image venv ensure": "ensure слоя venv",
     "layered build shortcut (odpm build)": (
         "ярлык слоистой сборки (odpm build)"

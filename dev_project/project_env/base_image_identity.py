@@ -52,19 +52,44 @@ def expected_base_image_identity(
     return identity
 
 
+_STAMP_EQUALITY_KEYS = (
+    "user",
+    "uid",
+    "gid",
+    "base_image_profile",
+    "dockerfile_sha256",
+)
+
+
+def _stamp_equality_view(
+    stamp: dict[str, str],
+    *,
+    include_image_ref: bool,
+) -> dict[str, str]:
+    """Fields compared for skip (digest is never part of equality)."""
+    view = {key: stamp[key] for key in _STAMP_EQUALITY_KEYS if key in stamp}
+    if include_image_ref:
+        image_ref = stamp.get("image_ref")
+        if isinstance(image_ref, str) and image_ref:
+            view["image_ref"] = image_ref
+    return view
+
+
 def read_base_image_identity(project_dir: str) -> dict[str, str] | None:
     path = base_image_identity_path(project_dir)
     if not os.path.isfile(path):
         return None
     with open(path, encoding="utf-8") as reader:
         payload: dict[str, Any] = json.load(reader)
-    required = ("user", "uid", "gid", "base_image_profile", "dockerfile_sha256")
-    if not all(isinstance(payload.get(key), str) for key in required):
+    if not all(isinstance(payload.get(key), str) for key in _STAMP_EQUALITY_KEYS):
         return None
-    identity = {key: payload[key] for key in required}
+    identity = {key: payload[key] for key in _STAMP_EQUALITY_KEYS}
     image_ref = payload.get("image_ref")
     if isinstance(image_ref, str) and image_ref:
         identity["image_ref"] = image_ref
+    digest = payload.get("digest")
+    if isinstance(digest, str) and digest:
+        identity["digest"] = digest
     return identity
 
 
@@ -101,13 +126,10 @@ def base_image_identity_matches(
     if stamp is None:
         return False
     expected = expected_base_image_identity(host, image_ref=image_ref)
-    if image_ref is None:
-        # Ignore optional image_ref in stamp when caller does not care.
-        stamp = {key: value for key, value in stamp.items() if key != "image_ref"}
-        expected = {
-            key: value for key, value in expected.items() if key != "image_ref"
-        }
-    return stamp == expected
+    include_ref = image_ref is not None
+    return _stamp_equality_view(
+        stamp, include_image_ref=include_ref
+    ) == _stamp_equality_view(expected, include_image_ref=include_ref)
 
 
 def base_image_identity_matches_host(host_ctx) -> bool:
@@ -122,4 +144,6 @@ def base_image_identity_matches_host(host_ctx) -> bool:
         "base_image_profile": policy.base_image_profile,
         "dockerfile_sha256": dockerfile_content_sha256(host_ctx.project_dir),
     }
-    return stamp == expected
+    return _stamp_equality_view(
+        stamp, include_image_ref=False
+    ) == _stamp_equality_view(expected, include_image_ref=False)

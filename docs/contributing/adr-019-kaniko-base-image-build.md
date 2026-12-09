@@ -16,8 +16,13 @@ ADR-016 added Kaniko for the **final** CI image but left base image on `docker b
    - `docker`: local tag, no base push;
    - `kaniko`: base **always** `push=True`; missing registry → fail-fast before build;
    - final push remains `--image-push` / `ODPM_CI_IMAGE_PUSH` only.
-4. **Exists check:** kaniko uses identity stamp (+ optional `image_ref`); docker keeps `docker image inspect`.
-   - **Stamp ≠ registry presence:** a matching local stamp skips rebuild even if the image was deleted from the registry. Stamp is gitignored (machine-local). If final `FROM` fails on pull, delete `.odpm/base_image_identity.json` (or force a Dockerfile/identity change) and rebuild.
+4. **Exists check (skip only when both hold):**
+   - **Presence:** kaniko/registry → `crane digest` on the base `image_ref`; docker builder → `docker image inspect`.
+   - **Identity stamp** (`.odpm/base_image_identity.json`, gitignored): equality for skip uses `dockerfile_sha256`, uid/gid/user, profile, `image_ref` — **not** `digest`.
+   - **No stamp** while the registry tag exists → **rebuild** (`missing_identity_stamp`), never “write stamp and skip”.
+   - **Stamp without presence** → rebuild.
+   - **Digest drift:** if the stamp already stores `digest` and the live digest differs → rebuild (`base_digest_drift`); do not silently overwrite the stamp.
+   - After a successful build (or skip with no prior digest), write/update `digest` on the stamp.
 5. **Layered CI images (ADR-027):** `odpm image base ensure` is the explicit base stage; `odpm build` runs base → platform → venv → optional deps → app (no monolithic final `dockerfile_ci` with in-app bake venv). Kaniko/docker backends unchanged.
 6. Platform/app Dockerfiles `FROM` resolved base / parent layer refs via the same builder factory.
 7. **Noninteractive apt in base templates:** `ENV DEBIAN_FRONTEND=noninteractive` plus `apt-get -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" --fix-missing install …` in all `debian_*_dockerfile*` profiles. Needed for kaniko `direct`, where the executor may see host `/etc` (e.g. existing `sudo.conf`) and otherwise blocks on a conffile prompt without a TTY. Installing `sudo` uses explicit `apt-get clean` / list wipe / `update` retries (no `$i` loop — Dockerfile `$$` broke the failure path). Placeholder `{APT_SOURCES_SETUP}` is filled at render time from `DEBIAN_APT_ARCHIVE_VERSIONS`: EOL Debian releases rewrite apt sources to `archive.debian.org` (and disable `Valid-Until`) so security/main pools that 404 on live mirrors still install. Adding a version to that frozenset is an intentional maintainer step at the next EOL.

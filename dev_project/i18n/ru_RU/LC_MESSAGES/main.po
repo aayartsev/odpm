@@ -1403,6 +1403,9 @@ msgstr "ярлык слоистой сборки (odpm build)"
 msgid "layered dockerfile_lint missing USER ${CONTAINER_USER} before bake"
 msgstr "в dockerfile_lint нет USER ${CONTAINER_USER} перед bake"
 
+msgid "lint ensure requires a digest for base image {REF}"
+msgstr "для lint ensure нужен digest базового образа {REF}"
+
 msgid "load git lock from {SOURCE} before checkout"
 msgstr "загрузить git lock из {SOURCE} перед checkout"
 
@@ -1519,6 +1522,12 @@ msgstr "ключи patch: {KEYS}"
 
 msgid "platform context missing odoo/ or dev_project/ under {PATH}"
 msgstr "в контексте platform нет odoo/ или dev_project/ в {PATH}"
+
+msgid "platform ensure (base digest unavailable; fingerprint deferred until ensure)"
+msgstr "ensure platform (digest базы недоступен; отпечаток откладывается до ensure)"
+
+msgid "platform ensure requires a digest for base image {REF} (crane digest or docker inspect)"
+msgstr "для platform ensure нужен digest базового образа {REF} (crane digest или docker inspect)"
 
 msgid "plugins: {PLUGIN_LIST}"
 msgstr "плагины: {PLUGIN_LIST}"

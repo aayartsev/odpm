@@ -60,7 +60,7 @@ ODOO_PLATFORM_DIR=/work/client/odoo/19.0
 | `ODPM_KANIKO_EXECUTOR_IMAGE` | Образ executor для режима `docker-run` | `gcr.io/kaniko-project/executor:v1.23.2` |
 | `ODPM_KANIKO_EXECUTOR_BIN` | Бинарь executor для режима `direct` | `executor` |
 | `ODPM_KANIKO_EXECUTOR_WRAPPER` | Опциональный префикс argv для `direct` (скрипт, запускающий executor от root); рекомендуется на non-root CI | пусто |
-| `ODPM_KANIKO_EXECUTOR_EXTRA_FLAGS` | Доп. флаги Kaniko executor (напр. `--kaniko-dir=/tmp/kaniko`) | пусто |
+| `ODPM_KANIKO_EXECUTOR_EXTRA_FLAGS` | Доп. флаги Kaniko executor в `direct` и `docker-run` (напр. `--kaniko-dir=/tmp/kaniko`, `--cache=true --cache-repo=…`). odpm сам cache не включает | пусто |
 | `ODPM_KANIKO_EXECUTOR_SUDO` | `1` / `true` / `yes` — prepend `sudo -n` перед executor в `direct`, если wrapper не задан; нужен passwordless sudo | выкл. |
 | `ODPM_BASE_IMAGE_REGISTRY` | Prefикс registry для base image при `kaniko` (обязателен для daemonless base) | пусто |
 | `ODPM_BASE_IMAGE_PROFILE` | Override профиля base Dockerfile: `full`, `medium` или `ci` (слабее process env; невалидное значение → дефолт сценария). Не меняет остальную политику сценария — см. [ADR-007](https://github.com/aayartsev/odpm/blob/4.7.0-dev/docs/contributing/adr-007-base-image-profiles.md) | из `ODPM_SCENARIO` |

@@ -243,6 +243,7 @@ class KanikoImageBuildBackend:
                 ]
             )
         argv.append(self._executor_image())
+        argv.extend(self._executor_extra_flags())
         argv.extend(self.kaniko_flags(spec, workspace="/workspace"))
         return argv
 

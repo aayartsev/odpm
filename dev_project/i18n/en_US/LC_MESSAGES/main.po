@@ -1404,6 +1404,9 @@ msgstr "layered build shortcut (odpm build)"
 msgid "layered dockerfile_lint missing USER ${CONTAINER_USER} before bake"
 msgstr "layered dockerfile_lint missing USER ${CONTAINER_USER} before bake"
 
+msgid "lint ensure requires a digest for base image {REF}"
+msgstr "lint ensure requires a digest for base image {REF}"
+
 msgid "load git lock from {SOURCE} before checkout"
 msgstr "load git lock from {SOURCE} before checkout"
 
@@ -1520,6 +1523,12 @@ msgstr "patch keys: {KEYS}"
 
 msgid "platform context missing odoo/ or dev_project/ under {PATH}"
 msgstr "platform context missing odoo/ or dev_project/ under {PATH}"
+
+msgid "platform ensure (base digest unavailable; fingerprint deferred until ensure)"
+msgstr "platform ensure (base digest unavailable; fingerprint deferred until ensure)"
+
+msgid "platform ensure requires a digest for base image {REF} (crane digest or docker inspect)"
+msgstr "platform ensure requires a digest for base image {REF} (crane digest or docker inspect)"
 
 msgid "plugins: {PLUGIN_LIST}"
 msgstr "plugins: {PLUGIN_LIST}"

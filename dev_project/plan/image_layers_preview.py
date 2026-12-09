@@ -14,8 +14,9 @@ from ..image_layers.fingerprint import (
     compute_platform_fingerprint,
     compute_venv_fingerprint,
     layer_image_ref,
+    resolve_base_image_ref_for_layers,
 )
-from ..image_layers.registry import image_ref_exists
+from ..image_layers.registry import image_ref_exists, resolve_image_digest
 from ..image_layers.source_plan import developing_git_sha_for_plan
 from ..project_env.image_build.resolve import resolve_ci_image_push
 from ..system_check_policy import environ_from_host_context
@@ -154,7 +155,26 @@ def _build_image_layer_plan_steps_inner(
         )
     )
 
-    platform_fp = compute_platform_fingerprint(assembled, program_dir=program_dir)
+    base_ref = resolve_base_image_ref_for_layers(assembled, remote=remote)
+    base_digest = resolve_image_digest(base_ref, remote=remote)
+    if not base_digest:
+        steps.append(
+            PlanStep(
+                "image.platform",
+                _layer_description("platform"),
+                "run",
+                True,
+                plan_msg(
+                    "platform ensure (base digest unavailable; "
+                    "fingerprint deferred until ensure)"
+                ),
+            )
+        )
+        return tuple(steps)
+
+    platform_fp = compute_platform_fingerprint(
+        assembled, program_dir=program_dir, base_digest=base_digest
+    )
     platform_ref = layer_image_ref(
         assembled, layer="platform", fingerprint=platform_fp
     )

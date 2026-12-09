@@ -69,7 +69,41 @@ def _lock_sha_map(config: Any) -> dict[str, str]:
     return out
 
 
-def compute_platform_fingerprint(config: Any, *, program_dir: str) -> str:
+def local_base_image_name(config: Any) -> str:
+    """Local base image name (same formula as ``ConfigPaths.local_base_image_name``)."""
+    settings = config.project_settings
+    profile = _profile(config)
+    distro_ver = str(settings.distro_version).replace(".", "")
+    return (
+        f"odoo-{settings.arch}-python-{settings.python_version}-"
+        f"{settings.distro_name}-{distro_ver}-{profile}"
+    )
+
+
+def resolve_base_image_ref_for_layers(config: Any, *, remote: bool) -> str:
+    """Base image tag used as platform parent (local or registry ``:latest``)."""
+    import os
+
+    from .. import constants
+
+    local = local_base_image_name(config)
+    if not remote:
+        return local
+    reg = (
+        os.environ.get("ODPM_BASE_IMAGE_REGISTRY")
+        or os.environ.get("CI_REGISTRY_IMAGE", "")
+    ).strip().rstrip("/")
+    if not reg:
+        return local
+    return f"{reg}/{local}:{constants.DEFAULT_BASE_IMAGE_TAG}"
+
+
+def compute_platform_fingerprint(
+    config: Any, *, program_dir: str, base_digest: str
+) -> str:
+    """Platform fingerprint; *base_digest* is required (no empty placeholder)."""
+    if not base_digest:
+        raise ValueError("base_digest is required for platform fingerprint")
     df = _template_path(program_dir, "dockerfile_platform")
     locks = _lock_sha_map(config)
     platform_sha = locks.get("platform", "")
@@ -86,6 +120,7 @@ def compute_platform_fingerprint(config: Any, *, program_dir: str) -> str:
             f"{config.project_settings.distro_version}"
         ),
         "arch": str(config.project_settings.arch),
+        "base_digest": base_digest,
     }
     return _sha8(json.dumps(payload, sort_keys=True, separators=(",", ":")))
 
@@ -214,4 +249,6 @@ __all__ = [
     "compute_venv_fingerprint",
     "family_for_profile",
     "layer_image_ref",
+    "local_base_image_name",
+    "resolve_base_image_ref_for_layers",
 ]

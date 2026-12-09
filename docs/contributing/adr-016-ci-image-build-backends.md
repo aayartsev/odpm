@@ -40,7 +40,7 @@ odpm **не** запускается от root (`cli.py` guard). Kaniko executor
 | Env | Назначение |
 |-----|------------|
 | `ODPM_KANIKO_EXECUTOR_WRAPPER` | Префикс argv (скрипт или `sudo -n /path/to/wrapper.sh`); **рекомендуется** |
-| `ODPM_KANIKO_EXECUTOR_EXTRA_FLAGS` | Доп. флаги executor (напр. `--kaniko-dir=/tmp/kaniko`) |
+| `ODPM_KANIKO_EXECUTOR_EXTRA_FLAGS` | Доп. флаги executor в **обоих** режимах `direct` и `docker-run` (напр. `--kaniko-dir=/tmp/kaniko`, `--cache=true --cache-repo=…/kaniko-cache`). odpm сам `--cache` не задаёт и не затирает. |
 | `ODPM_KANIKO_EXECUTOR_SUDO=1` | Opt-in: prepend `sudo -n` перед бинарём, если wrapper не задан; нужен passwordless sudo |
 
 Preflight в `KanikoImageBuildBackend.validate_direct_launch()`: non-root + `direct` без wrapper/sudo → `PipelineError` с подсказкой до запуска executor.

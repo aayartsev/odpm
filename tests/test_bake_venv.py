@@ -95,6 +95,35 @@ class PipRunnerTests(unittest.TestCase):
             cwd="/home/odoo",
         )
 
+    @patch("dev_project.bake_venv.time.sleep", return_value=None)
+    @patch("dev_project.bake_venv._clear_uv_download_cache")
+    @patch("dev_project.bake_venv._run_subprocess")
+    def test_install_retries_then_succeeds(self, mock_run, mock_clear, _mock_sleep):
+        from dev_project.inside_docker_app.exceptions import VenvError
+
+        mock_run.side_effect = [
+            VenvError("fail", exit_code=1),
+            None,
+        ]
+        pip = PipRunner(base_cmd=["uv"], pip_extra_args=[], cwd="/home/odoo")
+        pip.install("pypdf2==1.26.0")
+        self.assertEqual(mock_run.call_count, 2)
+        mock_clear.assert_called_once()
+
+    @patch("dev_project.bake_venv.time.sleep", return_value=None)
+    @patch("dev_project.bake_venv._clear_uv_download_cache")
+    @patch("dev_project.bake_venv._run_subprocess")
+    def test_install_retries_exhausted(self, mock_run, mock_clear, _mock_sleep):
+        from dev_project.inside_docker_app.exceptions import VenvError
+
+        mock_run.side_effect = VenvError("fail", exit_code=7)
+        pip = PipRunner(base_cmd=["uv"], pip_extra_args=[], cwd="/home/odoo")
+        with self.assertRaises(VenvError) as ctx:
+            pip.install("pypdf2==1.26.0")
+        self.assertEqual(ctx.exception.exit_code, 7)
+        self.assertEqual(mock_run.call_count, 3)
+        self.assertEqual(mock_clear.call_count, 2)
+
     def test_make_pip_runner_uv_targets_venv_python(self):
         spec = _spec(venv_dir="/home/odoo/.venv")
         with patch.dict(os.environ, {"UV_FIND_LINKS": ""}, clear=False):

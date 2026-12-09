@@ -72,11 +72,15 @@ class FingerprintTests(unittest.TestCase):
             "dev_project.image_layers.fingerprint._lock_sha_map",
             return_value={"platform": "abc123"},
         ):
-            fp_full = compute_platform_fingerprint(cfg_full, program_dir=program_dir)
-            fp_medium = compute_platform_fingerprint(
-                cfg_medium, program_dir=program_dir
+            fp_full = compute_platform_fingerprint(
+                cfg_full, program_dir=program_dir, base_digest="sha256:base1"
             )
-            fp_full_2 = compute_platform_fingerprint(cfg_full, program_dir=program_dir)
+            fp_medium = compute_platform_fingerprint(
+                cfg_medium, program_dir=program_dir, base_digest="sha256:base1"
+            )
+            fp_full_2 = compute_platform_fingerprint(
+                cfg_full, program_dir=program_dir, base_digest="sha256:base1"
+            )
         self.assertEqual(fp_full, fp_full_2)
         self.assertNotEqual(fp_full, fp_medium)
         ref_full = layer_image_ref(cfg_full, layer="platform", fingerprint=fp_full)
@@ -97,9 +101,28 @@ class FingerprintTests(unittest.TestCase):
             return_value={"platform": "abc123"},
         ):
             self.assertEqual(
-                compute_platform_fingerprint(cfg_a, program_dir=program_dir),
-                compute_platform_fingerprint(cfg_b, program_dir=program_dir),
+                compute_platform_fingerprint(
+                    cfg_a, program_dir=program_dir, base_digest="sha256:x"
+                ),
+                compute_platform_fingerprint(
+                    cfg_b, program_dir=program_dir, base_digest="sha256:x"
+                ),
             )
+
+    def test_platform_fingerprint_changes_with_base_digest(self):
+        program_dir = str(Path(__file__).resolve().parents[1])
+        cfg = self._config()
+        with patch(
+            "dev_project.image_layers.fingerprint._lock_sha_map",
+            return_value={"platform": "abc123"},
+        ):
+            fp_a = compute_platform_fingerprint(
+                cfg, program_dir=program_dir, base_digest="sha256:a"
+            )
+            fp_b = compute_platform_fingerprint(
+                cfg, program_dir=program_dir, base_digest="sha256:b"
+            )
+        self.assertNotEqual(fp_a, fp_b)
 
     def test_venv_fingerprint_changes_with_extras_and_lock(self):
         program_dir = str(Path(__file__).resolve().parents[1])
@@ -263,12 +286,22 @@ class EnsureLintContextTests(unittest.TestCase):
         return_value="registry/plat:tag",
     )
     @patch(
+        "dev_project.image_layers.ensure.ensure_base",
+        return_value="registry/base:tag",
+    )
+    @patch(
+        "dev_project.image_layers.ensure.resolve_image_digest",
+        return_value="sha256:base",
+    )
+    @patch(
         "dev_project.image_layers.ensure.compute_platform_fingerprint",
         return_value="platfp",
     )
     def test_ensure_lint_prepares_context_from_program_dir(
         self,
         _plat_fp,
+        _digest,
+        _ensure_base,
         _ensure_plat,
         _exists,
         mock_build,
@@ -318,12 +351,20 @@ class EnsureLintContextTests(unittest.TestCase):
         return_value="registry/plat:tag",
     )
     @patch(
+        "dev_project.image_layers.ensure.ensure_base",
+        return_value="registry/base:tag",
+    )
+    @patch(
+        "dev_project.image_layers.ensure.resolve_image_digest",
+        return_value="sha256:base",
+    )
+    @patch(
         "dev_project.image_layers.ensure.compute_platform_fingerprint",
         return_value="platfp",
     )
     @patch("dev_project.image_layers.ensure._build_image")
     def test_ensure_lint_skips_when_exists(
-        self, mock_build, _plat_fp, _ensure_plat, _exists
+        self, mock_build, _plat_fp, _digest, _ensure_base, _ensure_plat, _exists
     ):
         program_dir = str(Path(__file__).resolve().parents[1])
         with tempfile.TemporaryDirectory() as tmp:
@@ -475,8 +516,10 @@ class ForceRebuildScopeTests(unittest.TestCase):
 
         env = MagicMock()
         env.bootstrap._assembled.project_dir = "/tmp/proj"
+        env.host_ctx.project_dir = "/tmp/proj"
         builder = MagicMock()
         builder.resolve_base_image_ref.return_value = "base:tag"
+        builder.resolve_base_digest.return_value = "sha256:forced"
         with (
             patch(
                 "dev_project.project_env.base_image.BaseImageBuilder",
@@ -489,20 +532,15 @@ class ForceRebuildScopeTests(unittest.TestCase):
                 "dev_project.project_env.base_image_identity.base_image_identity_path",
                 return_value="/tmp/proj/.odpm/base_image_identity.json",
             ),
-            patch(
-                "dev_project.project_env.base_image_identity.expected_base_image_identity",
-                return_value={"uid": "1"},
-            ),
-            patch(
-                "dev_project.project_env.base_image_identity.write_base_image_identity"
-            ) as mock_write,
             patch.object(Path, "is_file", return_value=False),
         ):
             ref = ensure_base(env, force=True)
         self.assertEqual(ref, "base:tag")
         builder.build_base_image.assert_called_once()
+        builder._write_identity.assert_called_once_with(
+            image_ref="base:tag", digest="sha256:forced"
+        )
         mock_svc.assert_not_called()
-        mock_write.assert_called_once()
 
 
 class PublishAliasTests(unittest.TestCase):
@@ -823,8 +861,16 @@ class PruneCacheTagTests(unittest.TestCase):
     @patch(
         "dev_project.image_layers.ensure.prune_stale_layer_cache_tags"
     )
+    @patch(
+        "dev_project.image_layers.ensure.resolve_image_digest",
+        return_value="sha256:base",
+    )
+    @patch(
+        "dev_project.image_layers.ensure.ensure_base",
+        return_value="reg:base",
+    )
     def test_ensure_platform_hit_prunes_when_enabled(
-        self, mock_prune, _exists
+        self, _ensure_base, _digest, mock_prune, _exists
     ):
         from dev_project.image_layers.ensure import ensure_platform
 
@@ -847,6 +893,7 @@ class PruneCacheTagTests(unittest.TestCase):
             env.bootstrap._assembled.project_settings.odoo_git_link.commit = "abc"
             env.bootstrap._assembled.odoo_extra_deb_packages = []
             env.bootstrap._assembled.project_settings.requirements_txt = ""
+            env.host_ctx = env.bootstrap._assembled
             with (
                 patch(
                     "dev_project.image_layers.ensure.compute_platform_fingerprint",
@@ -917,12 +964,16 @@ class PruneCacheTagTests(unittest.TestCase):
         return_value=False,
     )
     @patch("dev_project.image_layers.ensure.ensure_base", return_value="base:ref")
+    @patch(
+        "dev_project.image_layers.ensure.resolve_image_digest",
+        return_value="sha256:base",
+    )
     @patch("dev_project.image_layers.ensure._build_image")
     @patch(
         "dev_project.image_layers.ensure.prune_stale_layer_cache_tags"
     )
     def test_ensure_platform_miss_prunes_after_build(
-        self, mock_prune, mock_build, _base, _exists
+        self, mock_prune, mock_build, _digest, _base, _exists
     ):
         from dev_project.image_layers.ensure import ensure_platform
 
@@ -1183,6 +1234,10 @@ class EnsureProgressLogTests(unittest.TestCase):
                     return_value="base:ref",
                 ),
                 patch(
+                    "dev_project.image_layers.ensure.resolve_image_digest",
+                    return_value="sha256:base",
+                ),
+                patch(
                     "dev_project.image_layers.ensure._build_image",
                 ),
                 patch(
@@ -1239,10 +1294,19 @@ class EnsureProgressLogTests(unittest.TestCase):
             )
             env.bootstrap._assembled.policy = MagicMock()
             env.bootstrap._assembled.policy.base_image_profile = "full"
+            env.host_ctx = env.bootstrap._assembled
             with (
                 patch(
                     "dev_project.image_layers.ensure.image_ref_exists",
                     return_value=True,
+                ),
+                patch(
+                    "dev_project.image_layers.ensure.ensure_base",
+                    return_value="base:ref",
+                ),
+                patch(
+                    "dev_project.image_layers.ensure.resolve_image_digest",
+                    return_value="sha256:base",
                 ),
                 patch(
                     "dev_project.image_layers.ensure.compute_platform_fingerprint",
@@ -1265,6 +1329,7 @@ class EnsureProgressLogTests(unittest.TestCase):
                 ensure_platform(env, OdpmCliArgs())
             joined = "\n".join(logs.output)
             self.assertIn("skip (exists)", joined)
+            self.assertIn("ensuring parent base", joined)
             self.assertNotIn("preparing build context", joined)
             self.assertNotIn("starting image build", joined)
 

@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import venv
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -87,6 +88,32 @@ class VenvInstallSpec:
             return cls.from_dict(json.load(config_file))
 
 
+_INSTALL_ATTEMPTS = 3
+_INSTALL_BACKOFF_SEC = (1.0, 2.0, 4.0)
+
+
+def _uv_cache_dir() -> str:
+    override = os.environ.get("UV_CACHE_DIR", "").strip()
+    if override:
+        return override
+    xdg = os.environ.get("XDG_CACHE_HOME", "").strip()
+    if xdg:
+        return os.path.join(xdg, "uv")
+    return os.path.join(os.path.expanduser("~"), ".cache", "uv")
+
+
+def _clear_uv_download_cache() -> None:
+    """Best-effort wipe of uv download/http cache after a bad extract."""
+    cache_root = _uv_cache_dir()
+    if not os.path.isdir(cache_root):
+        return
+    for name in ("archive-v0", "wheels-v0", "simple-v0", "git-v0", "sdists-v0"):
+        path = os.path.join(cache_root, name)
+        if os.path.isdir(path):
+            shutil.rmtree(path, ignore_errors=True)
+            _logger.info("Cleared uv cache directory %s", path)
+
+
 @dataclass(frozen=True)
 class PipRunner:
     base_cmd: list[str]
@@ -97,7 +124,7 @@ class PipRunner:
         if not packages:
             return
         cmd = [*self.base_cmd, "pip", "install", *self.pip_extra_args, *packages]
-        _run_subprocess(cmd, cwd=self.cwd)
+        _run_install_with_retries(cmd, cwd=self.cwd)
 
     def install_requirements(self, requirements_path: str) -> None:
         cmd = [
@@ -108,7 +135,7 @@ class PipRunner:
             "-r",
             requirements_path,
         ]
-        _run_subprocess(cmd, cwd=self.cwd)
+        _run_install_with_retries(cmd, cwd=self.cwd)
 
     def install_gevent(self, package: str) -> None:
         gevent_spec = package.replace("<", "=").replace(">", "=")
@@ -120,7 +147,7 @@ class PipRunner:
             gevent_spec,
             "--no-build-isolation",
         ]
-        _run_subprocess(cmd, cwd=self.cwd)
+        _run_install_with_retries(cmd, cwd=self.cwd)
 
 
 def _python_version_tuple(python_version: str) -> tuple[int, int]:
@@ -419,6 +446,32 @@ def _run_subprocess(cmd: list[str], *, cwd: str) -> None:
             f"Command failed (exit {result.returncode}): {rendered}",
             exit_code=result.returncode,
         )
+
+
+def _run_install_with_retries(cmd: list[str], *, cwd: str) -> None:
+    """Retry pip/uv install on transient download/extract failures."""
+    last_error: VenvError | None = None
+    for attempt in range(1, _INSTALL_ATTEMPTS + 1):
+        try:
+            _run_subprocess(cmd, cwd=cwd)
+            return
+        except VenvError as exc:
+            last_error = exc
+            rendered = " ".join(cmd)
+            _logger.warning(
+                "Install attempt %s/%s failed (exit %s): %s",
+                attempt,
+                _INSTALL_ATTEMPTS,
+                exc.exit_code,
+                rendered,
+            )
+            if attempt >= _INSTALL_ATTEMPTS:
+                break
+            _clear_uv_download_cache()
+            delay = _INSTALL_BACKOFF_SEC[min(attempt - 1, len(_INSTALL_BACKOFF_SEC) - 1)]
+            time.sleep(delay)
+    assert last_error is not None
+    raise last_error
 
 
 def run_pip_command(

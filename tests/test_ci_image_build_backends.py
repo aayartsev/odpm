@@ -178,6 +178,24 @@ class KanikoImageBuildBackendTests(unittest.TestCase):
         self.assertNotIn("--destination=registry/app:19", argv)
         self.assertIn("--dockerfile=/workspace/Dockerfile.ci", argv)
 
+    def test_docker_run_argv_includes_extra_flags(self):
+        backend = KanikoImageBuildBackend(
+            environ={
+                constants.ODPM_KANIKO_EXECUTOR_EXTRA_FLAGS_ENV: (
+                    "--cache=true --cache-repo=registry.example/kaniko-cache"
+                ),
+            },
+            home_dir="/home/ci",
+        )
+        argv = backend.build_argv(_spec())
+        image_idx = argv.index(constants.DEFAULT_KANIKO_EXECUTOR_IMAGE)
+        self.assertEqual(argv[image_idx + 1], "--cache=true")
+        self.assertEqual(
+            argv[image_idx + 2],
+            "--cache-repo=registry.example/kaniko-cache",
+        )
+        self.assertIn("--dockerfile=/workspace/Dockerfile.ci", argv)
+
     def test_docker_run_push_mounts_docker_config(self):
         with tempfile.TemporaryDirectory() as home:
             docker_dir = Path(home) / ".docker"
