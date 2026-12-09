@@ -2472,6 +2472,11 @@
 <td>из <code>ODPM_SCENARIO</code></td>
 </tr>
 <tr>
+<td><code>ODPM_VENV_INSTALLER</code></td>
+<td>Установщик пакетов в venv (<code>bake_venv</code> / fresh в контейнере): <code>auto</code> — <code>uv</code> если есть в PATH, иначе pip; <code>pip</code> — никогда не вызывать uv; <code>uv</code> — требовать uv (ошибка, если бинаря нет). При ошибке распаковки sdist в uv (<code>Invalid tar</code> и т.п.) odpm один раз повторяет установку через pip. Каталоги колёс (<code>UV_FIND_LINKS</code> / <code>--find-links</code>) — ускоритель, не замена. Невалидное значение → предупреждение и <code>auto</code></td>
+<td><code>auto</code></td>
+</tr>
+<tr>
 <td><code>ODPM_LOCALE</code></td>
 <td>Язык сообщений odpm, напр. <code>ru_RU</code></td>
 <td>берется из системы</td>
