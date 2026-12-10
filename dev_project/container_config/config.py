@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -161,6 +161,8 @@ class ContainerConfig:
     run_mode: str
     debugger: DebuggerSettings | None = None
     database: DatabaseContainerContext | None = None
+    # ``options`` keys set by the project manifest; cluster mode defaults skip them.
+    odoo_conf_manifest_keys: list[str] = field(default_factory=list)
 
     @classmethod
     def from_odpm_config(cls, config: Any) -> ContainerConfig:
@@ -204,6 +206,9 @@ class ContainerConfig:
             run_mode=run_mode,
             debugger=debugger,
             database=database,
+            odoo_conf_manifest_keys=list(
+                config.docker_layout.odoo_conf_manifest_keys
+            ),
         )
         if config.policy.is_cluster():
             built.strip_baked_secrets()
@@ -266,6 +271,7 @@ class ContainerConfig:
                 if isinstance(data.get("database"), dict)
                 else None
             ),
+            odoo_conf_manifest_keys=list(data.get("odoo_conf_manifest_keys") or []),
         )
 
     def to_dict(self) -> dict[str, Any]:

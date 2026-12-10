@@ -81,6 +81,10 @@
       "type": "string",
       "enum": ["odoo", "bootstrap_only"]
     },
+    "odoo_conf_manifest_keys": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
     "debugger": {
       "type": "object",
       "additionalProperties": false,

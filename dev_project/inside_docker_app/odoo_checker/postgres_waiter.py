@@ -30,6 +30,13 @@ _MSG_DB_MISSING = _(
     "PostgreSQL database {DBNAME} does not exist; it must be created before the pod starts"
 )
 
+_MSG_CONNECT_DENIED = _(
+    "PostgreSQL role {USER} has no permission to connect to database {DBNAME}"
+)
+
+_SQLSTATE_INSUFFICIENT_PRIVILEGE = "42501"
+_SQLSTATE_INVALID_CATALOG_NAME = "3D000"
+
 _TRANSIENT_SUBSTRINGS = (
     "starting up",
     "connection refused",
@@ -64,7 +71,22 @@ def _is_transient_operational_error(exc: Exception) -> bool:
     return any(part in text for part in _TRANSIENT_SUBSTRINGS)
 
 
+def _pgcode(exc: Exception) -> str | None:
+    return getattr(exc, "pgcode", None) or None
+
+
+def is_connect_denied_error(exc: Exception) -> bool:
+    """Role exists and authenticated but lacks CONNECT on the database."""
+    code = _pgcode(exc)
+    if code:
+        return code == _SQLSTATE_INSUFFICIENT_PRIVILEGE
+    return "permission denied for database" in str(exc).lower()
+
+
 def _is_missing_database_error(exc: Exception) -> bool:
+    code = _pgcode(exc)
+    if code:
+        return code == _SQLSTATE_INVALID_CATALOG_NAME
     text = str(exc).lower()
     return "database" in text and "does not exist" in text and "role" not in text
 
@@ -128,8 +150,14 @@ class PostgresWaiter:
         *,
         max_attempts: int | None = None,
         allow_missing: bool = False,
+        missing_message: str | None = None,
+        denied_message: str | None = None,
     ) -> None:
-        """Verify PostgreSQL credentials; retry transient startup/recovery errors."""
+        """Verify PostgreSQL credentials; retry transient startup/recovery errors.
+
+        *missing_message* / *denied_message* replace the default text for a
+        missing database (exit 12) and a refused CONNECT (exit 11).
+        """
         try:
             import psycopg2  # noqa: PLC0415  # optional
             from psycopg2 import OperationalError  # noqa: PLC0415  # optional
@@ -183,11 +211,19 @@ class PostgresWaiter:
                 return
 
             except OperationalError as exc:
+                if is_connect_denied_error(exc):
+                    message = denied_message or _MSG_CONNECT_DENIED.format(
+                        USER=user or "", DBNAME=dbname
+                    )
+                    _logger.error(message)
+                    raise PostgresError(
+                        message, exit_code=constants.EXIT_POSTGRES_AUTH_FAILED
+                    ) from exc
                 if _is_missing_database_error(exc):
                     if allow_missing:
                         _logger.info(_MSG_DB_MISSING_ALLOW.format(DBNAME=dbname))
                         return
-                    message = _MSG_DB_MISSING.format(DBNAME=dbname)
+                    message = missing_message or _MSG_DB_MISSING.format(DBNAME=dbname)
                     _logger.error(message)
                     raise TenantDatabaseError(
                         message, exit_code=constants.EXIT_TENANT_DB_MISSING

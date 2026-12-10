@@ -36,6 +36,8 @@ odpm modules record-applied
 
 `--format` values: **`text`** (default), **`shell`** (`export ODPM_INIT_MODULES=…` / `ODPM_UPDATE_MODULES=…`), **`json`**. Lists go to **stdout**; logs use stderr/logger so `eval "$(…)"` stays clean.
 
+The `cluster` database preparation job (`ODPM_RUN_MODE=bootstrap_only`) reads the same `ODPM_INIT_MODULES` and `ODPM_UPDATE_MODULES` variables, so the `--format shell` output can be passed to it as is ([cluster scenario](../scenarios/cluster.md#modules-the-preparation-job)).
+
 ## Baseline
 
 Priority when `--diff-base` is omitted:

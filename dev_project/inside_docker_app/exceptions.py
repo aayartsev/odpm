@@ -1,6 +1,6 @@
 """Container-side error hierarchy (separate from host ``dev_project.errors``)."""
 
-from ..constants import EXIT_CLUSTER_CONFIG_INVALID
+from ..constants import EXIT_CLUSTER_CONFIG_INVALID, EXIT_MODULES_FAILED
 
 
 class ContainerError(Exception):
@@ -38,6 +38,13 @@ class ClusterConfigError(ContainerError):
 
     def __init__(self, message: str) -> None:
         super().__init__(message, exit_code=EXIT_CLUSTER_CONFIG_INVALID)
+
+
+class ModulesError(ContainerError):
+    """Installing or updating modules did not complete (cluster bootstrap_only)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, exit_code=EXIT_MODULES_FAILED)
 
 
 class NonExistentParameter(ContainerError):

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from ... import constants
 from ...container_config import ContainerConfig
 from ...translations import _
+from ..cluster_runtime import ClusterStart
 from ..exceptions import ClusterConfigError, ContainerError
 from ..params import (
     DB_BACKUP_PARAM,
@@ -31,6 +32,13 @@ from .sql_runner import OdooSqlRunner
 
 _MSG_CLUSTER_DB_NAME_MISSING = _(
     "Tenant database name is not set: pass -d <name> or PGDATABASE to the pod"
+)
+_MSG_SHARED_POSTGRES_DENIED = _(
+    "PostgreSQL role {USER} has no permission to connect to database postgres; "
+    "instance mode shared needs it"
+)
+_MSG_SHARED_POSTGRES_MISSING = _(
+    "PostgreSQL service database postgres does not exist; instance mode shared needs it"
 )
 
 
@@ -76,14 +84,20 @@ def wait_for_postgres(
     db_name: str | None = None,
     *,
     environ: Mapping[str, str] | None = None,
+    cluster_start: ClusterStart | None = None,
 ) -> PgConnectionParams:
     """Wait for PostgreSQL using the values Odoo will connect with.
 
-    Cluster: only the tenant database is checked (no ``postgres`` login) and it
-    must already exist. Other scenarios also check ``postgres`` first.
+    Cluster ``single``: only the tenant database is checked (no ``postgres``
+    login) and it must already exist. Cluster ``shared``: login to
+    ``postgres``; with ``bootstrap_only`` the tenant database too. Other
+    scenarios check ``postgres`` first, then the database if it exists.
     """
     env = os.environ if environ is None else environ
-    params = resolve_pg_params(config.odoo_config_data.get("options") or {}, env)
+    if cluster_start is not None:
+        params = cluster_start.pg_params
+    else:
+        params = resolve_pg_params(config.odoo_config_data.get("options") or {}, env)
     postgres_waiter = PostgresWaiter(
         host=params.host.value,
         port=params.port_number,
@@ -96,11 +110,21 @@ def wait_for_postgres(
         if not params.is_unix_socket:
             postgres_waiter.wait_for_postgres()
         if is_cluster_config(config):
-            if not db_name:
-                raise ClusterConfigError(_MSG_CLUSTER_DB_NAME_MISSING)
-            postgres_waiter.verify_postgres_credentials(
-                dbname=db_name, user=user, password=password
-            )
+            shared = cluster_start is not None and cluster_start.is_shared
+            if shared:
+                postgres_waiter.verify_postgres_credentials(
+                    dbname=constants.POSTGRES_SERVICE_DB,
+                    user=user,
+                    password=password,
+                    missing_message=_MSG_SHARED_POSTGRES_MISSING,
+                    denied_message=_MSG_SHARED_POSTGRES_DENIED.format(USER=user or ""),
+                )
+            if not shared or cluster_start.is_bootstrap_only:
+                if not db_name:
+                    raise ClusterConfigError(_MSG_CLUSTER_DB_NAME_MISSING)
+                postgres_waiter.verify_postgres_credentials(
+                    dbname=db_name, user=user, password=password
+                )
         else:
             postgres_waiter.verify_postgres_credentials(
                 dbname="postgres", user=user, password=password

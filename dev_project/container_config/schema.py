@@ -38,10 +38,11 @@ _ALLOWED_KEYS = frozenset(
         "run_mode",
         "debugger",
         "database",
+        "odoo_conf_manifest_keys",
     }
 )
 
-_OPTIONAL_KEYS = frozenset({"debugger", "database"})
+_OPTIONAL_KEYS = frozenset({"debugger", "database", "odoo_conf_manifest_keys"})
 
 _NON_EMPTY_STRING_FIELDS = (
     "docker_odoo_dir",
@@ -101,6 +102,9 @@ def _validate_container_config_enums(data: dict) -> None:
 
 
 def _validate_container_config_optional_sections(data: dict) -> None:
+    if "odoo_conf_manifest_keys" in data:
+        _require_string_list(data, "odoo_conf_manifest_keys")
+
     if "debugger" in data:
         from .config import DebuggerSettings  # noqa: PLC0415  # optional
 

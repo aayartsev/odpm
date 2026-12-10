@@ -14,6 +14,7 @@ _INSIDE_DOCKER_APP_SUBMODULES = frozenset(
         "run_odoo",
         "run_pre_commit",
         "run_with_pydevd",
+        "secret_mask",
         "utils",
         "venv_import_smoke",
     }

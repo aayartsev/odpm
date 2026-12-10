@@ -217,6 +217,7 @@ class DockerLayoutState:
     debugger_path_mappings: list = field(default_factory=list)
     symlinks_sources: list = field(default_factory=list)
     odoo_config_data: dict = field(default_factory=dict)
+    odoo_conf_manifest_keys: list = field(default_factory=list)
     odoo_image_name: str = ""
     odoo_ci_image_name: str = ""
     ci_build_context_dir: str = ""

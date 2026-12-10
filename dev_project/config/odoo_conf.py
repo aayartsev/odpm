@@ -193,6 +193,9 @@ class OdooConfBuilder:
         merged = merge_odoo_conf_sections(disk_data, manifest_overrides)
         if cluster:
             merged.setdefault("options", {}).update(constants.CLUSTER_ODOO_CONF_FORCED)
+            self.config.docker_layout.odoo_conf_manifest_keys = sorted(
+                ((manifest_overrides or {}).get("options") or {}).keys()
+            )
 
         odoo_config.clear()
         for section_name, section_values in merged.items():

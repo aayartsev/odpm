@@ -36,6 +36,8 @@ odpm modules record-applied
 
 Форматы `--format`: **`text`** (по умолчанию), **`shell`** (`export ODPM_INIT_MODULES=…` / `ODPM_UPDATE_MODULES=…`), **`json`**. Списки идут в **stdout**; логи — в stderr/logger, чтобы `eval "$(…)"` оставался чистым.
 
+Те же переменные `ODPM_INIT_MODULES` и `ODPM_UPDATE_MODULES` понимает задача подготовки базы сценария `cluster` (`ODPM_RUN_MODE=bootstrap_only`), поэтому вывод `--format shell` можно передать ей как есть ([сценарий cluster](../scenarios/cluster.md#модули-задача-подготовки)).
+
 ## Baseline
 
 Приоритет, если `--diff-base` не указан:

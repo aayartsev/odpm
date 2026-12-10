@@ -14,18 +14,25 @@ import os
 import shutil
 import socket
 import subprocess
+import threading
 import time
 import unittest
 import uuid
 
 from dev_project import constants
+from dev_project.inside_docker_app.cluster_runtime import ClusterStart
 from dev_project.inside_docker_app.exceptions import PostgresError
+from dev_project.inside_docker_app.odoo_checker.cluster_init import (
+    ModuleRequest,
+    prepare_tenant_database,
+)
 from dev_project.inside_docker_app.odoo_checker.db_state import (
     DbInitLock,
     DbState,
     detect_db_state,
 )
 from dev_project.inside_docker_app.odoo_checker.dispatch import wait_for_postgres
+from dev_project.inside_docker_app.odoo_checker.pg_params import resolve_pg_params
 from tests.container_config_helpers import minimal_container_config
 
 POSTGRES_IMAGE = os.environ.get("ODPM_CLUSTER_IT_POSTGRES_IMAGE", "postgres:17")
@@ -89,6 +96,7 @@ class ClusterPostgresIntegrationTests(unittest.TestCase):
             )
             cursor.execute("CREATE DATABASE tenant_empty OWNER app")
             cursor.execute("CREATE DATABASE tenant_partial OWNER app")
+            cursor.execute("CREATE DATABASE tenant_concurrent OWNER app")
             cursor.execute("REVOKE CONNECT ON DATABASE postgres FROM PUBLIC")
         admin.close()
         partial = psycopg2.connect(
@@ -192,6 +200,84 @@ class ClusterPostgresIntegrationTests(unittest.TestCase):
         third = DbInitLock(self._connect("tenant_empty"), "tenant_empty", timeout=1)
         with third:
             pass
+
+    def test_shared_without_connect_on_postgres_exit_11(self):
+        start = ClusterStart(
+            instance_mode=constants.INSTANCE_MODE_SHARED,
+            run_mode=constants.RUN_MODE_ODOO,
+            db_name=None,
+            pg_params=resolve_pg_params({}, self._environ()),
+            odoo_argv=["bin"],
+        )
+        with self.assertRaises(PostgresError) as ctx:
+            wait_for_postgres(
+                self._config(), environ=self._environ(), cluster_start=start
+            )
+        self.assertEqual(ctx.exception.exit_code, constants.EXIT_POSTGRES_AUTH_FAILED)
+
+    def _mark_ready(self, dbname: str) -> None:
+        connection = self._connect(dbname)
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "CREATE TABLE ir_module_module (name varchar, state varchar)"
+            )
+            cursor.execute("INSERT INTO ir_module_module VALUES ('base', 'installed')")
+        connection.close()
+
+    def _bootstrap(self, dbname: str, initialize, environ=None) -> list[int]:
+        module_factory_calls: list[int] = []
+        prepare_tenant_database(
+            dbname,
+            resolve_pg_params({}, self._environ()),
+            environ=environ if environ is not None else self._environ(
+                **{constants.ODPM_DB_ADMIN_PASSWORD_ENV: "it-admin"}
+            ),
+            default_admin_login="admin",
+            initialize=initialize,
+            modules=ModuleRequest(),
+            module_operations=lambda: module_factory_calls.append(1),
+        )
+        return module_factory_calls
+
+    def test_concurrent_bootstrap_jobs_initialize_once(self):
+        init_calls: list[str] = []
+        errors: list[BaseException] = []
+
+        def initialize(_login: str, _password: str) -> None:
+            init_calls.append("init")
+            time.sleep(1)
+            self._mark_ready("tenant_concurrent")
+
+        def job() -> None:
+            try:
+                self._bootstrap("tenant_concurrent", initialize)
+            except BaseException as exc:  # noqa: BLE001  # reported below
+                errors.append(exc)
+
+        threads = [threading.Thread(target=job) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=60)
+        self.assertEqual(errors, [])
+        self.assertEqual(init_calls, ["init"])
+
+    def test_repeat_on_ready_database_does_nothing(self):
+        dbname = "tenant_concurrent"
+        connection = self._connect(dbname)
+        with connection.cursor() as cursor:
+            state, _reason = detect_db_state(cursor)
+        connection.close()
+        if state is DbState.EMPTY:
+            self._mark_ready(dbname)
+        init_calls: list[str] = []
+        environ = self._environ()
+        environ.pop(constants.ODPM_DB_ADMIN_PASSWORD_ENV, None)
+        factory_calls = self._bootstrap(
+            dbname, lambda *_args: init_calls.append("init"), environ=environ
+        )
+        self.assertEqual(init_calls, [])
+        self.assertEqual(factory_calls, [])
 
     def test_no_create_database_attempted(self):
         """The role cannot create databases; the pod path must not need it."""

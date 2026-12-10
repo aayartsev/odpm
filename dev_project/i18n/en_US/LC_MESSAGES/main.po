@@ -297,6 +297,9 @@ msgstr "Database configuration drift requires confirmation in non-interactive mo
 msgid "Database drift resolution aborted."
 msgstr "Database drift resolution aborted."
 
+msgid "Database name from -d ({ARG}) differs from {ENV} ({ENV_VALUE}); using -d"
+msgstr "Database name from -d ({ARG}) differs from {ENV} ({ENV_VALUE}); using -d"
+
 msgid "Database status"
 msgstr "Database status"
 
@@ -455,6 +458,18 @@ msgstr "Infisical secrets missing after fetch: {KEYS}"
 
 msgid "Initialization of tenant database {DBNAME} did not complete ({REASON}); see the log above, then recreate the database empty"
 msgstr "Initialization of tenant database {DBNAME} did not complete ({REASON}); see the log above, then recreate the database empty"
+
+msgid "Instance mode shared needs Odoo {MIN_MAJOR} or newer; the image has Odoo {VERSION}"
+msgstr "Instance mode shared needs Odoo {MIN_MAJOR} or newer; the image has Odoo {VERSION}"
+
+msgid "Instance mode shared serves many databases; remove -d {DBNAME} from the pod command (or set {ENV}=single)"
+msgstr "Instance mode shared serves many databases; remove -d {DBNAME} from the pod command (or set {ENV}=single)"
+
+msgid "Instance mode shared: the PostgreSQL role is not set; set PGUSER for the pod"
+msgstr "Instance mode shared: the PostgreSQL role is not set; set PGUSER for the pod"
+
+msgid "Instance mode shared: {ENV}={DBNAME} is ignored; the database is chosen by the site address"
+msgstr "Instance mode shared: {ENV}={DBNAME} is ignored; the database is chosen by the site address"
 
 msgid "Interactive input is not available in non-interactive mode."
 msgstr "Interactive input is not available in non-interactive mode."
@@ -774,6 +789,15 @@ msgstr "PostgreSQL ready: {VALUE}"
 msgid "PostgreSQL role {USER} does not exist"
 msgstr "PostgreSQL role {USER} does not exist"
 
+msgid "PostgreSQL role {USER} has no permission to connect to database postgres; instance mode shared needs it"
+msgstr "PostgreSQL role {USER} has no permission to connect to database postgres; instance mode shared needs it"
+
+msgid "PostgreSQL role {USER} has no permission to connect to database {DBNAME}"
+msgstr "PostgreSQL role {USER} has no permission to connect to database {DBNAME}"
+
+msgid "PostgreSQL service database postgres does not exist; instance mode shared needs it"
+msgstr "PostgreSQL service database postgres does not exist; instance mode shared needs it"
+
 msgid "PostgreSQL service {SERVICE} did not become ready within {SECONDS}s after single-user bootstrap."
 msgstr "PostgreSQL service {SERVICE} did not become ready within {SECONDS}s after single-user bootstrap."
 
@@ -900,6 +924,12 @@ msgstr "Run docker compose up"
 msgid "Run manifest {PHASE} lifecycle hooks"
 msgstr "Run manifest {PHASE} lifecycle hooks"
 
+msgid "Run mode bootstrap_only needs the tenant database as -d <name> on the command; {ENV} is not used for it"
+msgstr "Run mode bootstrap_only needs the tenant database as -d <name> on the command; {ENV} is not used for it"
+
+msgid "Run mode odoo: {NAMES} ignored; modules are installed and updated only by run mode bootstrap_only"
+msgstr "Run mode odoo: {NAMES} ignored; modules are installed and updated only by run mode bootstrap_only"
+
 msgid "Running with sudo/root privileges is not permitted."
 msgstr "Running with sudo/root privileges is not permitted."
 
@@ -1005,8 +1035,35 @@ msgstr "Tenant database {DBNAME} is empty and {ENV} is not set; the administrato
 msgid "Tenant database {DBNAME} is partially initialized ({REASON}); restore it or recreate it empty, then restart the pod"
 msgstr "Tenant database {DBNAME} is partially initialized ({REASON}); restore it or recreate it empty, then restart the pod"
 
+msgid "Tenant database {DBNAME}: installed modules {NAMES} in {SECONDS:.1f}s"
+msgstr "Tenant database {DBNAME}: installed modules {NAMES} in {SECONDS:.1f}s"
+
+msgid "Tenant database {DBNAME}: modules to install are already installed: {NAMES}"
+msgstr "Tenant database {DBNAME}: modules to install are already installed: {NAMES}"
+
+msgid "Tenant database {DBNAME}: modules to update are not installed, skipped: {NAMES}"
+msgstr "Tenant database {DBNAME}: modules to update are not installed, skipped: {NAMES}"
+
+msgid "Tenant database {DBNAME}: update skipped, every module was installed by this job"
+msgstr "Tenant database {DBNAME}: update skipped, every module was installed by this job"
+
+msgid "Tenant database {DBNAME}: update skipped, no installed modules in the list"
+msgstr "Tenant database {DBNAME}: update skipped, no installed modules in the list"
+
+msgid "Tenant database {DBNAME}: updated modules {NAMES} in {SECONDS:.1f}s"
+msgstr "Tenant database {DBNAME}: updated modules {NAMES} in {SECONDS:.1f}s"
+
 msgid "Tenant database {DBNAME}: {STATE} ({REASON})"
 msgstr "Tenant database {DBNAME}: {STATE} ({REASON})"
+
+msgid "Tenant database {DBNAME}: {STEP} did not complete ({REASON}); some modules may be installed already, see the log above"
+msgstr "Tenant database {DBNAME}: {STEP} did not complete ({REASON}); some modules may be installed already, see the log above"
+
+msgid "Tenant database {DBNAME}: {STEP} interrupted by a PostgreSQL error ({REASON}); retry the job"
+msgstr "Tenant database {DBNAME}: {STEP} interrupted by a PostgreSQL error ({REASON}); retry the job"
+
+msgid "Tenant database {DBNAME}: {STEP} stopped, PostgreSQL is out of disk space ({REASON})"
+msgstr "Tenant database {DBNAME}: {STEP} stopped, PostgreSQL is out of disk space ({REASON})"
 
 msgid "The {ODOO_GIT_LINK_PARAM} parameter can only be used together with the {INIT_PARAM} parameter"
 msgstr "The {ODOO_GIT_LINK_PARAM} parameter can only be used together with the {INIT_PARAM} parameter"
@@ -1230,11 +1287,11 @@ msgstr "clone or update dependency repos"
 msgid "clone or update developing project"
 msgstr "clone or update developing project"
 
-msgid "cluster: effective odoo.conf options: {OPTIONS}"
-msgstr "cluster: effective odoo.conf options: {OPTIONS}"
-
 msgid "cluster: ignoring operations baked into the image at build time: {PARAMS}"
 msgstr "cluster: ignoring operations baked into the image at build time: {PARAMS}"
+
+msgid "cluster: instance mode {INSTANCE_MODE}, run mode {RUN_MODE}, database {DBNAME}, websocket port {WEBSOCKET_PORT}; PostgreSQL: {PG}; odoo.conf options: {OPTIONS}"
+msgstr "cluster: instance mode {INSTANCE_MODE}, run mode {RUN_MODE}, database {DBNAME}, websocket port {WEBSOCKET_PORT}; PostgreSQL: {PG}; odoo.conf options: {OPTIONS}"
 
 msgid "compose fragment {NAME} stale"
 msgstr "compose fragment {NAME} stale"
@@ -1755,14 +1812,32 @@ msgstr "{AFFIX_ENV} is set; ignoring {LEGACY_ENV}={VALUE!r} (postgres service wi
 msgid "{COUNT} shell command(s)"
 msgstr "{COUNT} shell command(s)"
 
+msgid "{ENV} is ignored in instance mode single"
+msgstr "{ENV} is ignored in instance mode single"
+
 msgid "{ENV} is not set; using a random Odoo master password for this process"
 msgstr "{ENV} is not set; using a random Odoo master password for this process"
+
+msgid "{ENV} is not set; using instance mode {MODE}"
+msgstr "{ENV} is not set; using instance mode {MODE}"
 
 msgid "{ENV} must be a positive integer, got {VALUE!r}"
 msgstr "{ENV} must be a positive integer, got {VALUE!r}"
 
+msgid "{ENV} must be one of {VALUES}, got {VALUE!r}"
+msgstr "{ENV} must be one of {VALUES}, got {VALUE!r}"
+
+msgid "{ENV}: 'all' cannot be combined with module names"
+msgstr "{ENV}: 'all' cannot be combined with module names"
+
+msgid "{ENV}: modules not found in the image addons paths: {NAMES}"
+msgstr "{ENV}: modules not found in the image addons paths: {NAMES}"
+
 msgid "{ENV}=1 requires sudo on PATH for Kaniko direct mode."
 msgstr "{ENV}=1 requires sudo on PATH for Kaniko direct mode."
+
+msgid "{ENV}=all is not supported; list the modules to install, separated by commas"
+msgstr "{ENV}=all is not supported; list the modules to install, separated by commas"
 
 msgid "{PATH}: option {KEY} is managed by odpm in the cluster scenario and cannot be set in conf.d"
 msgstr "{PATH}: option {KEY} is managed by odpm in the cluster scenario and cannot be set in conf.d"

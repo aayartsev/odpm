@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -18,7 +19,7 @@ from dev_project.config.state import AddonLayoutState, BootstrapState, DockerLay
 from dev_project.errors import ConfigError
 from dev_project.image_layers.ensure import cluster_cmd_line
 from dev_project.image_layers.fingerprint import compute_app_fingerprint
-from dev_project.inside_docker_app import cluster_runtime, run_odoo
+from dev_project.inside_docker_app import cluster_runtime, run_odoo, secret_mask
 from dev_project.inside_docker_app.exceptions import (
     ClusterConfigError,
     PostgresError,
@@ -107,6 +108,9 @@ class ClusterPolicyTests(unittest.TestCase):
         self.assertEqual(options["http_interface"], "0.0.0.0")
         self.assertEqual(options["workers"], "4")
         self.assertEqual(options["proxy_mode"], "False")
+        self.assertEqual(
+            config.docker_layout.odoo_conf_manifest_keys, ["proxy_mode", "workers"]
+        )
 
 
 class PgParamsTests(unittest.TestCase):
@@ -232,7 +236,7 @@ class PrepareClusterStartTests(unittest.TestCase):
         config = self._config()
         argv = cluster_runtime.prepare_cluster_start(
             config, ["bin"], {**self.environ, "PGDATABASE": "tenant1"}
-        )
+        ).odoo_argv
         conf_path = os.path.join(self.runtime_dir, "odoo.conf")
         self.assertEqual(argv, ["bin", "-c", conf_path, "-d", "tenant1"])
         self.assertEqual(config.arguments, {"d": "tenant1"})
@@ -240,16 +244,20 @@ class PrepareClusterStartTests(unittest.TestCase):
 
     def test_command_database_wins_over_pgdatabase(self):
         config = self._config()
-        argv = cluster_runtime.prepare_cluster_start(
-            config, ["bin", "-d", "cmd"], {**self.environ, "PGDATABASE": "env"}
-        )
+        with self.assertLogs(level="WARNING") as logs:
+            argv = cluster_runtime.prepare_cluster_start(
+                config, ["bin", "-d", "cmd"], {**self.environ, "PGDATABASE": "env"}
+            ).odoo_argv
         self.assertEqual(argv[-2:], ["-d", "cmd"])
         self.assertEqual(config.arguments, {"d": "cmd"})
+        self.assertIn("PGDATABASE (env)", "\n".join(logs.output))
 
     def test_missing_database_name_is_config_error(self):
+        environ = {**self.environ, constants.ODPM_INSTANCE_MODE_ENV: "single"}
         with self.assertRaises(ClusterConfigError) as ctx:
-            cluster_runtime.prepare_cluster_start(self._config(), ["bin"], self.environ)
+            cluster_runtime.prepare_cluster_start(self._config(), ["bin"], environ)
         self.assertEqual(ctx.exception.exit_code, 14)
+        self.assertIn("PGDATABASE", str(ctx.exception))
 
     def test_baked_operations_are_ignored(self):
         config = self._config(
@@ -358,6 +366,11 @@ class ContainerImportTests(unittest.TestCase):
 
 
 class RunOdooClusterTests(unittest.TestCase):
+    def setUp(self) -> None:
+        factory = logging.getLogRecordFactory()
+        self.addCleanup(logging.setLogRecordFactory, factory)
+        self.addCleanup(secret_mask.clear_secrets)
+
     @patch("dev_project.inside_docker_app.run_odoo.os.execv")
     @patch("dev_project.inside_docker_app.run_odoo.run_container_bootstrap")
     def test_exec_uses_runtime_conf_and_tenant(self, mock_bootstrap, mock_execv):

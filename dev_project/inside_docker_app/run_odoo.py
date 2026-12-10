@@ -15,6 +15,7 @@ from .cluster_runtime import prepare_cluster_start
 from .container_bootstrap import run_container_bootstrap
 from .exceptions import ContainerError
 from .odoo_argv import database_name_from_odoo_argv
+from .secret_mask import install_log_masking
 
 _logger = get_module_logger(__name__)
 
@@ -53,13 +54,16 @@ def build_odoo_exec_argv(config: ContainerConfig, odoo_argv: list[str]) -> list[
 
 
 def run_odoo(argv: list[str] | None = None) -> None:
+    install_log_masking()
     config = load_container_config_from_env()
     odoo_argv = parse_odoo_argv(argv)
+    cluster_start = None
     if config.odpm_scenario == constants.CLUSTER_SCENARIO:
-        odoo_argv = prepare_cluster_start(config, odoo_argv, os.environ)
+        cluster_start = prepare_cluster_start(config, odoo_argv, os.environ)
+        odoo_argv = cluster_start.odoo_argv
     else:
         apply_start_database_name(config, odoo_argv)
-    run_container_bootstrap(config)
+    run_container_bootstrap(config, cluster_start=cluster_start)
     if should_bootstrap_only(config):
         raise SystemExit(0)
     if not odoo_argv:

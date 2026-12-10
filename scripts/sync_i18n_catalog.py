@@ -1524,8 +1524,113 @@ RU_MESSAGES: dict[str, str] = {
     "Tenant database {DBNAME}: {STATE} ({REASON})": (
         "База клиента {DBNAME}: {STATE} ({REASON})"
     ),
-    "cluster: effective odoo.conf options: {OPTIONS}": (
-        "cluster: итоговые параметры odoo.conf: {OPTIONS}"
+    "cluster: instance mode {INSTANCE_MODE}, run mode {RUN_MODE}, "
+    "database {DBNAME}, websocket port {WEBSOCKET_PORT}; PostgreSQL: {PG}; "
+    "odoo.conf options: {OPTIONS}": (
+        "cluster: режим экземпляра {INSTANCE_MODE}, режим запуска {RUN_MODE}, "
+        "база {DBNAME}, порт websocket {WEBSOCKET_PORT}; PostgreSQL: {PG}; "
+        "параметры odoo.conf: {OPTIONS}"
+    ),
+    "Database name from -d ({ARG}) differs from {ENV} ({ENV_VALUE}); using -d": (
+        "Имя базы из -d ({ARG}) отличается от {ENV} ({ENV_VALUE}); используется -d"
+    ),
+    "Instance mode shared needs Odoo {MIN_MAJOR} or newer; the image has Odoo "
+    "{VERSION}": (
+        "Режиму экземпляра shared нужна Odoo {MIN_MAJOR} или новее; в образе "
+        "Odoo {VERSION}"
+    ),
+    "Instance mode shared serves many databases; remove -d {DBNAME} from the "
+    "pod command (or set {ENV}=single)": (
+        "Режим экземпляра shared обслуживает много баз; уберите -d {DBNAME} из "
+        "команды пода (или задайте {ENV}=single)"
+    ),
+    "Instance mode shared: the PostgreSQL role is not set; set PGUSER for the pod": (
+        "Режим экземпляра shared: роль PostgreSQL не задана; задайте поду PGUSER"
+    ),
+    "Instance mode shared: {ENV}={DBNAME} is ignored; the database is chosen by "
+    "the site address": (
+        "Режим экземпляра shared: {ENV}={DBNAME} не используется; база "
+        "выбирается по адресу сайта"
+    ),
+    "PostgreSQL role {USER} has no permission to connect to database postgres; "
+    "instance mode shared needs it": (
+        "У роли PostgreSQL {USER} нет права входа в базу postgres; оно нужно "
+        "режиму экземпляра shared"
+    ),
+    "PostgreSQL role {USER} has no permission to connect to database {DBNAME}": (
+        "У роли PostgreSQL {USER} нет права входа в базу {DBNAME}"
+    ),
+    "PostgreSQL service database postgres does not exist; instance mode shared "
+    "needs it": (
+        "Служебной базы PostgreSQL postgres нет; она нужна режиму экземпляра shared"
+    ),
+    "Run mode bootstrap_only needs the tenant database as -d <name> on the "
+    "command; {ENV} is not used for it": (
+        "Режиму запуска bootstrap_only нужна база клиента в команде: -d <имя>; "
+        "{ENV} для него не используется"
+    ),
+    "Run mode odoo: {NAMES} ignored; modules are installed and updated only by "
+    "run mode bootstrap_only": (
+        "Режим запуска odoo: {NAMES} не используются; модули ставит и обновляет "
+        "только режим запуска bootstrap_only"
+    ),
+    "Tenant database {DBNAME}: installed modules {NAMES} in {SECONDS:.1f}s": (
+        "База клиента {DBNAME}: установлены модули {NAMES} за {SECONDS:.1f} с"
+    ),
+    "Tenant database {DBNAME}: modules to install are already installed: {NAMES}": (
+        "База клиента {DBNAME}: модули для установки уже установлены: {NAMES}"
+    ),
+    "Tenant database {DBNAME}: modules to update are not installed, skipped: "
+    "{NAMES}": (
+        "База клиента {DBNAME}: модули для обновления не установлены, пропущены: "
+        "{NAMES}"
+    ),
+    "Tenant database {DBNAME}: update skipped, every module was installed by "
+    "this job": (
+        "База клиента {DBNAME}: обновление пропущено, все модули установлены "
+        "этой задачей"
+    ),
+    "Tenant database {DBNAME}: update skipped, no installed modules in the list": (
+        "База клиента {DBNAME}: обновление пропущено, в списке нет установленных "
+        "модулей"
+    ),
+    "Tenant database {DBNAME}: updated modules {NAMES} in {SECONDS:.1f}s": (
+        "База клиента {DBNAME}: обновлены модули {NAMES} за {SECONDS:.1f} с"
+    ),
+    "Tenant database {DBNAME}: {STEP} did not complete ({REASON}); some modules "
+    "may be installed already, see the log above": (
+        "База клиента {DBNAME}: шаг {STEP} не завершился ({REASON}); часть "
+        "модулей может быть уже установлена, смотрите журнал выше"
+    ),
+    "Tenant database {DBNAME}: {STEP} interrupted by a PostgreSQL error "
+    "({REASON}); retry the job": (
+        "База клиента {DBNAME}: шаг {STEP} прерван ошибкой PostgreSQL "
+        "({REASON}); повторите задачу"
+    ),
+    "Tenant database {DBNAME}: {STEP} stopped, PostgreSQL is out of disk space "
+    "({REASON})": (
+        "База клиента {DBNAME}: шаг {STEP} остановлен, у PostgreSQL кончилось "
+        "место на диске ({REASON})"
+    ),
+    "{ENV} is ignored in instance mode single": (
+        "{ENV} не используется в режиме экземпляра single"
+    ),
+    "{ENV} is not set; using instance mode {MODE}": (
+        "{ENV} не задана; используется режим экземпляра {MODE}"
+    ),
+    "{ENV} must be one of {VALUES}, got {VALUE!r}": (
+        "{ENV} должна быть одним из значений {VALUES}, получено {VALUE!r}"
+    ),
+    "{ENV}: 'all' cannot be combined with module names": (
+        "{ENV}: 'all' нельзя сочетать с именами модулей"
+    ),
+    "{ENV}: modules not found in the image addons paths: {NAMES}": (
+        "{ENV}: модули не найдены в каталогах addons образа: {NAMES}"
+    ),
+    "{ENV}=all is not supported; list the modules to install, separated by "
+    "commas": (
+        "{ENV}=all не поддерживается; перечислите модули для установки через "
+        "запятую"
     ),
     "cluster: ignoring operations baked into the image at build time: {PARAMS}": (
         "cluster: пропускаются операции, вшитые в образ при сборке: {PARAMS}"

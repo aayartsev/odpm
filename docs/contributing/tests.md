@@ -60,7 +60,7 @@ ODPM_GOLDEN_PATH_PROJECT=/path ./scripts/run_golden_path_test.sh
 
 `tests.integration.test_ci_image_build` проверяет бэкенд **`docker`**. Бэкенд **`kaniko`** (argv, `docker-run` / `direct`, fail-fast без docker config) покрыт unit-тестами `tests.test_ci_image_build_backends` — см. [ADR-016](adr-016-ci-image-build-backends.md).
 
-`tests.integration.test_cluster_postgres` поднимает PostgreSQL в Docker с учётной записью без `CREATEDB` и без `CONNECT` на `postgres` и проверяет ожидание, коды выхода 11/12, состояния базы и блокировку заполнения сценария `cluster` (ADR-031); сам Odoo не запускается.
+`tests.integration.test_cluster_postgres` поднимает PostgreSQL в Docker с учётной записью без `CREATEDB` и без `CONNECT` на `postgres` и проверяет ожидание, коды выхода 11/12, состояния базы и блокировку заполнения сценария `cluster` (ADR-031); сам Odoo не запускается. Для режимов `shared` / `bootstrap_only` там же: старт `shared` без права входа в `postgres` → код 11; две задачи подготовки одновременно на одну пустую базу → заполнение ровно один раз, обе завершаются успешно; повтор на готовой базе без переменных модулей → ничего не вызывается, пароль администратора не нужен (функции заполнения и установки — заглушки). Режимы, модули, коды 14/15 и маскировка журнала без Docker — в `tests/test_cluster_modes.py`.
 
 Флаги и таймауты jobs: [ADR-006](adr-006-integration-gate-policy.md), [ci.md](ci.md).
 

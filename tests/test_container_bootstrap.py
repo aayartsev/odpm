@@ -88,7 +88,7 @@ class RunContainerBootstrapTests(unittest.TestCase):
         config = minimal_container_config()
         run_container_bootstrap(config)
         mock_prepare.assert_called_once_with(config)
-        mock_odoo_checker.assert_called_once_with(config)
+        mock_odoo_checker.assert_called_once_with(config, cluster_start=None)
 
     @patch("dev_project.inside_docker_app.container_bootstrap.OdooChecker")
     @patch("dev_project.inside_docker_app.container_bootstrap.prepare_venv")
