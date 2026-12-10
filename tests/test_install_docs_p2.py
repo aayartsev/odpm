@@ -242,6 +242,13 @@ class InstallDocsP2Tests(unittest.TestCase):
             with self.subTest(workflow=rel):
                 self.assertIn("actions/upload-pages-artifact@v5", text)
                 self.assertIn("include-hidden-files: true", text)
+                self.assertIn("actions/deploy-pages@v5", text)
+                self.assertNotIn("actions/deploy-pages@v4", text)
+                # A re-run attempt must not see the artifacts of earlier attempts.
+                self.assertIn("name: github-pages-${{ github.run_attempt }}", text)
+                self.assertIn(
+                    "artifact_name: github-pages-${{ github.run_attempt }}", text
+                )
 
     def test_preserve_live_pages_repos_script_exists(self):
         path = PROJECT_ROOT / "scripts" / "preserve_live_pages_repos.sh"

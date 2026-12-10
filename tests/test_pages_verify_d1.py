@@ -21,7 +21,7 @@ class PagesVerifyD1Tests(unittest.TestCase):
         workflow = (PROJECT_ROOT / ".github/workflows/docs.yml").read_text(
             encoding="utf-8"
         )
-        deploy_idx = workflow.index("actions/deploy-pages@v4")
+        deploy_idx = workflow.index("actions/deploy-pages@v5")
         verify_job_idx = workflow.index("verify-pages:", deploy_idx)
         tail = workflow[verify_job_idx : verify_job_idx + 700]
         self.assertIn("verify_pages_deploy.sh", tail)
@@ -37,18 +37,18 @@ class PagesVerifyD1Tests(unittest.TestCase):
         tail = workflow[verify_idx : verify_idx + 1200]
         self.assertIn('./repo/scripts/verify_pages_deploy.sh --version stable', tail)
         self.assertIn('./repo/scripts/verify_pages_deploy.sh --version "${VERSION}"', tail)
-        self.assertNotIn("uses: actions/deploy-pages@v4", tail)
+        self.assertNotIn("uses: actions/deploy-pages@v5", tail)
 
     def test_docs_workflow_splits_pages_verify_job(self):
         workflow = (PROJECT_ROOT / ".github/workflows/docs.yml").read_text(
             encoding="utf-8"
         )
         self.assertIn("verify-pages:", workflow)
-        deploy_idx = workflow.index("actions/deploy-pages@v4")
+        deploy_idx = workflow.index("actions/deploy-pages@v5")
         verify_job_idx = workflow.index("verify-pages:", deploy_idx)
         tail = workflow[verify_job_idx : verify_job_idx + 700]
         self.assertIn("--version dev", tail)
-        self.assertNotIn("uses: actions/deploy-pages@v4", tail)
+        self.assertNotIn("uses: actions/deploy-pages@v5", tail)
 
     def test_pages_artifact_from_gh_pages_script_exists(self):
         path = PROJECT_ROOT / "scripts" / "pages_artifact_from_gh_pages.sh"
