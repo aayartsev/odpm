@@ -9,10 +9,10 @@ Homepage: https://github.com/aayartsev/odpm
 Priority: optional
 Section: python
 Filename: pool/main/o/odpm/odpm_4.8.0~beta-1_all.deb
-Size: 272452
-SHA256: d23bd6fc7a0fca40ee483bb7b8ff69d670209499e1f9d6fb826cd47066db2899
-SHA1: 5ad966e84a10b21f4ca6a711ac132a4a1554a30a
-MD5sum: 9a204a485372ee61356616ef82c9d797
+Size: 272464
+SHA256: 6284af4ced9e21851d82025ba201c00d61a0121c2edcc1e09b1c612135ad3d96
+SHA1: 30e9853f27fd7d5e6396be3a35c1a0a2aac1dcec
+MD5sum: 36785f9426df4b5e77c1bb54e9050d37
 Description: Odoo Developers Project Manager
  Declarative environment manager for Odoo development projects.
  Reads odpm.json from a project repository and prepares Docker-based
