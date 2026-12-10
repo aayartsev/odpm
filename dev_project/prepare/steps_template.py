@@ -85,7 +85,8 @@ def evaluate_template_dockerignore(ctx: PrepareContext) -> PlanStep:
 def evaluate_template_odoo_conf(ctx: PrepareContext) -> PlanStep:
     description = plan_msg("Regenerate project odoo.conf from .odpm template")
     expected_host = ctx.host_ctx.user_env.postgres_service_name
-    skip_db_host_check = ci_manifest_db_override(
+    cluster = ctx.host_ctx.policy.is_cluster()
+    skip_db_host_check = cluster or ci_manifest_db_override(
         ctx.manifest_view,
         is_ci=ctx.host_ctx.policy.is_ci(),
     )
@@ -99,10 +100,13 @@ def evaluate_template_odoo_conf(ctx: PrepareContext) -> PlanStep:
     conf_stale = odoo_conf_on_disk_needs_regeneration(
         path_odoo_conf,
         expected_db_host=expected_for_regen,
+        expect_empty_db_options=cluster,
     )
     if template_stale or conf_stale:
         if template_stale:
             reason = plan_msg("odoo config template stale")
+        elif cluster:
+            reason = plan_msg("odoo.conf db settings must be empty in cluster scenario")
         elif (
             not skip_db_host_check
             and odoo_conf_db_host_mismatch(path_odoo_conf, expected_host)

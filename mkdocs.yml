@@ -138,6 +138,7 @@ nav:
       - developer: scenarios/developer.md
       - server: scenarios/server.md
       - ci: scenarios/ci.md
+      - cluster: scenarios/cluster.md
       - Координатор команды: scenarios/team-coordinator.md
       - Свой репозиторий платформы Odoo: scenarios/platform-fork.md
       - Масштабирование: scenarios/scaling.md

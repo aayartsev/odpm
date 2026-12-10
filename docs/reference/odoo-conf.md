@@ -50,7 +50,8 @@ odoo.conf на диске                    ← локальные значен
 | Слой | Ключи | Где запрещены |
 |------|--------|----------------|
 | **Global** | `addons_path`, `data_dir`, `admin_passwd`, `http_port` | во всех сценариях |
-| **Scenario** | `db_host`, `db_port`, `db_user`, `db_password` | в `developer` и `server`; **разрешены** в effective slice `ci` |
+| **Scenario** | `db_host`, `db_port`, `db_user`, `db_password` | в `developer`, `server` и `cluster`; **разрешены** в effective slice `ci` |
+| **Cluster** | `list_db`, `dbfilter`, `db_system` | в `scenarios.cluster` и в `conf.d` пода (ADR-031) |
 
 `odpm manifest validate` / `load_manifest` при нарушении показывают **полный** список ключей для текущего сценария. Отдельного блока и флага `external` нет: наличие любого `db_*` в effective `ci` — derived-сигнал для runtime.
 
@@ -67,3 +68,20 @@ odoo.conf на диске                    ← локальные значен
 ## Сценарий сборки образа (`ci`)
 
 Та же логика конфигурации **встраивается в образ** при `odpm image app ensure` / `odpm build`: секция `options` (слияние диск → манифест, в т.ч. `db_*` с раскрытыми секретами) попадает в runtime-конфиг образа через `generate_odoo_conf_docker_data` в контексте сборки, без шага `template.odoo_conf`.
+
+## Сценарий кластера (`cluster`)
+
+В образ `cluster` пароли не попадают: `db_*` пустые (под берёт подключение из `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD`), `admin_passwd` не записывается. Значения сборки:
+
+| Параметр | Значение | Можно переопределить |
+|----------|----------|----------------------|
+| `db_host`, `db_port`, `db_user`, `db_password` | пусто | нет |
+| `dbfilter` | пусто | нет |
+| `list_db` | `False` | нет |
+| `http_interface` | `0.0.0.0` | да |
+| `proxy_mode` | `True` | да |
+| `db_maxconn` | `8` | да |
+| `logfile` | пусто (журнал в stdout) | да |
+| `test_enable` | `False` | да |
+
+Переопределять — в `scenarios.cluster.odoo_conf.options` манифеста или файлами `conf.d` пода. При старте пода odpm пишет итоговый файл в `ODPM_RUNTIME_DIR` (по умолчанию `/tmp/odpm/odoo.conf`) и на Odoo 20+ задаёт `db_system` равным базе клиента. Подробнее: [сценарий cluster](../scenarios/cluster.md).

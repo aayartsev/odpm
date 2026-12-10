@@ -16,7 +16,8 @@ odpm reserves certain `odoo_conf.options` keys so the manager can own addons pat
 4. **Validate post-schema** — JSON Schema unchanged; `validate_manifest_odoo_conf(fragment, scenario=…)` and `validate_scenario_manifest` check overlays and each effective slice with scenario-aware frozen sets. Error lists the **full** frozen key set for that scenario.
 5. **Compose postgres** — odpm does **not** remove the compose `db` service automatically when `db_*` are set.
 6. **Credentials** — prefer `${@secret:…}` / `${VAR}`; literal `db_password` in git is discouraged (optional warning later; v1 does not block).
-7. **Runtime follow-ups (same ADR)** — when CI manifest DB override is active, skip false-positive `template.odoo_conf` regen / `db_host_mismatch` drift against the compose service name. Merge already applies manifest `db_*` into `odoo_config_data`; container wait already reads host/port from config.
+7. **Scenario `cluster` (ADR-031)** — forbids the scenario layer too and adds `list_db`, `dbfilter`, `db_system`; only `scenarios.cluster` overlays are checked (root `list_db` / `dbfilter` stay valid because the cluster bake forces them). The key sets live in `dev_project/odoo_conf_keys.py` so the container can import them without the `manifest` package.
+8. **Runtime follow-ups (same ADR)** — when CI manifest DB override is active, skip false-positive `template.odoo_conf` regen / `db_host_mismatch` drift against the compose service name. Merge already applies manifest `db_*` into `odoo_config_data`; container wait already reads host/port from config.
 
 ## Consequences
 

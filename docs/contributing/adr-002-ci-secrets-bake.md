@@ -41,6 +41,7 @@ Two explicit delivery paths:
 - Without `.odpm/secrets.json` (or after failed materialize), bake is a no-op.
 - Secrets values must not appear in build logs or plan diff (unchanged policy).
 - **Not in scope:** SOPS/Vault encryption, server-side secret rotation (future).
+- **Scenario `cluster` (ADR-031):** secrets are never baked, even with `ODPM_BAKE_SECRETS`; passwords are stripped from `config.json` and the build context is scanned for known secret values. The pod receives secrets through environment variables or files.
 
 ## Consequences
 

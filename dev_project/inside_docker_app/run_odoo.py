@@ -11,8 +11,10 @@ from ..container_config import ContainerConfig, load_container_config_from_env
 from ..debugger.exec_settings import debugger_exec_settings_from_config
 from ..debugger.resolve import resolve_debugger_backend
 from ..logging import get_module_logger
+from .cluster_runtime import prepare_cluster_start
 from .container_bootstrap import run_container_bootstrap
 from .exceptions import ContainerError
+from .odoo_argv import database_name_from_odoo_argv
 
 _logger = get_module_logger(__name__)
 
@@ -23,31 +25,6 @@ def parse_odoo_argv(argv: list[str] | None = None) -> list[str]:
         separator_index = args.index("--")
         return args[separator_index + 1 :]
     return args
-
-
-def database_name_from_odoo_argv(argv: list[str]) -> str | None:
-    """Last ``-d`` / ``--database`` on the container command, if it has a name."""
-    name: str | None = None
-    index = 0
-    while index < len(argv):
-        token = argv[index]
-        if token.startswith("--database="):
-            value = token.split("=", 1)[1].strip()
-            if value:
-                name = value
-            index += 1
-            continue
-        if token in ("-d", "--database"):
-            if index + 1 < len(argv):
-                value = argv[index + 1].strip()
-                if value and not value.startswith("-"):
-                    name = value
-                    index += 2
-                    continue
-            index += 1
-            continue
-        index += 1
-    return name
 
 
 def apply_start_database_name(config: ContainerConfig, odoo_argv: list[str]) -> None:
@@ -78,7 +55,10 @@ def build_odoo_exec_argv(config: ContainerConfig, odoo_argv: list[str]) -> list[
 def run_odoo(argv: list[str] | None = None) -> None:
     config = load_container_config_from_env()
     odoo_argv = parse_odoo_argv(argv)
-    apply_start_database_name(config, odoo_argv)
+    if config.odpm_scenario == constants.CLUSTER_SCENARIO:
+        odoo_argv = prepare_cluster_start(config, odoo_argv, os.environ)
+    else:
+        apply_start_database_name(config, odoo_argv)
     run_container_bootstrap(config)
     if should_bootstrap_only(config):
         raise SystemExit(0)

@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 
+from ... import constants
 from ...container_config import ContainerConfig
+from ...translations import _
+from ..exceptions import ClusterConfigError, ContainerError
 from ..params import (
     DB_BACKUP_PARAM,
     DB_DROP_PARAM,
@@ -18,10 +23,15 @@ from ..params import (
 from .admin_ops import OdooAdminOps
 from .db_ops import OdooDbOps
 from .i18n_ops import OdooI18nOps
+from .pg_params import PgConnectionParams, pg_wait_timeout, resolve_pg_params
 from .postgres_waiter import PostgresWaiter
 from ...database.record import record_last_run_from_container
 from .runtime import LoadedOdooRuntime
 from .sql_runner import OdooSqlRunner
+
+_MSG_CLUSTER_DB_NAME_MISSING = _(
+    "Tenant database name is not set: pass -d <name> or PGDATABASE to the pod"
+)
 
 
 def _arg_key(param: str) -> str:
@@ -57,30 +67,59 @@ def checker_cli_flags(args_dict: dict) -> CheckerCliFlags:
     )
 
 
+def is_cluster_config(config: ContainerConfig) -> bool:
+    return config.odpm_scenario == constants.CLUSTER_SCENARIO
+
+
 def wait_for_postgres(
-    config: ContainerConfig, db_name: str | None = None
-) -> None:
-    options = config.odoo_config_data["options"]
+    config: ContainerConfig,
+    db_name: str | None = None,
+    *,
+    environ: Mapping[str, str] | None = None,
+) -> PgConnectionParams:
+    """Wait for PostgreSQL using the values Odoo will connect with.
+
+    Cluster: only the tenant database is checked (no ``postgres`` login) and it
+    must already exist. Other scenarios also check ``postgres`` first.
+    """
+    env = os.environ if environ is None else environ
+    params = resolve_pg_params(config.odoo_config_data.get("options") or {}, env)
     postgres_waiter = PostgresWaiter(
-        host=options["db_host"],
-        port=int(options["db_port"]),
-        timeout=60,
+        host=params.host.value,
+        port=params.port_number,
+        timeout=pg_wait_timeout(env),
         check_interval=1,
     )
-    postgres_waiter.wait_for_postgres()
-    postgres_waiter.verify_postgres_credentials(
-        dbname="postgres",
-        user=options["db_user"],
-        password=options["db_password"],
-    )
-    if db_name and db_name != "postgres":
-        postgres_waiter.verify_postgres_credentials(
-            dbname=db_name,
-            user=options["db_user"],
-            password=options["db_password"],
-            allow_missing=True,
-        )
+    user = params.user.value
+    password = params.password.value
+    try:
+        if not params.is_unix_socket:
+            postgres_waiter.wait_for_postgres()
+        if is_cluster_config(config):
+            if not db_name:
+                raise ClusterConfigError(_MSG_CLUSTER_DB_NAME_MISSING)
+            postgres_waiter.verify_postgres_credentials(
+                dbname=db_name, user=user, password=password
+            )
+        else:
+            postgres_waiter.verify_postgres_credentials(
+                dbname="postgres", user=user, password=password
+            )
+            if db_name and db_name != "postgres":
+                postgres_waiter.verify_postgres_credentials(
+                    dbname=db_name,
+                    user=user,
+                    password=password,
+                    allow_missing=True,
+                )
+    except ClusterConfigError:
+        raise
+    except ContainerError as exc:
+        raise type(exc)(
+            f"{exc} [{params.describe()}]", exit_code=exc.exit_code
+        ) from exc
     record_last_run_from_container(config)
+    return params
 
 
 def run_checker_operations(

@@ -33,7 +33,8 @@ class ConfigPaths:
         if image_tag:
             return image_tag.strip()
         version_label = str(self.config.project_settings.odoo_version).replace(".", "-")
-        return f"{self.config.project_settings.platform_name}-{version_label}-ci:latest"
+        suffix = "cluster" if self.config.policy.is_cluster() else "ci"
+        return f"{self.config.project_settings.platform_name}-{version_label}-{suffix}:latest"
 
     def local_base_image_name(self) -> str:
         """Unprefixed local base image name (docker default tag target)."""

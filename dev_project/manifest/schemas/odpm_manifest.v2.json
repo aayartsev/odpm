@@ -114,7 +114,8 @@
       "properties": {
         "developer": { "$ref": "#/$defs/scenarioOverlay" },
         "server": { "$ref": "#/$defs/scenarioOverlay" },
-        "ci": { "$ref": "#/$defs/scenarioOverlay" }
+        "ci": { "$ref": "#/$defs/scenarioOverlay" },
+        "cluster": { "$ref": "#/$defs/scenarioOverlay" }
       }
     }
   },

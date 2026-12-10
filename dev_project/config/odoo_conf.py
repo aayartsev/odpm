@@ -39,8 +39,16 @@ def odoo_conf_db_host_mismatch(path: str, expected_host: str) -> bool:
 
 
 def odoo_conf_on_disk_needs_regeneration(
-    path: str, *, expected_db_host: str | None = None
+    path: str,
+    *,
+    expected_db_host: str | None = None,
+    expect_empty_db_options: bool = False,
 ) -> bool:
+    """True when the project odoo.conf must be rewritten from the template.
+
+    ``expect_empty_db_options`` (cluster): ``db_*`` must be present but empty so
+    libpq falls back to ``PG*`` environment variables in the pod.
+    """
     if not isinstance(path, str) or not path or not os.path.isfile(path):
         return True
     try:
@@ -55,6 +63,11 @@ def odoo_conf_on_disk_needs_regeneration(
     if "options" not in parser:
         return True
     options = parser["options"]
+    if expect_empty_db_options:
+        return any(
+            key not in options or (options.get(key) or "").strip()
+            for key in _REQUIRED_DB_OPTION_KEYS
+        )
     if any(not options.get(key) for key in _REQUIRED_DB_OPTION_KEYS):
         return True
     if expected_db_host and odoo_conf_db_host_mismatch(path, expected_db_host):
@@ -171,10 +184,15 @@ class OdooConfBuilder:
             section: dict(odoo_config.items(section))
             for section in odoo_config.sections()
         }
+        cluster = self.config.policy.is_cluster()
+        if cluster:
+            disk_data["options"].update(constants.CLUSTER_ODOO_CONF_DEFAULTS)
         manifest_overrides = odoo_conf_from_manifest(
             self.config.bootstrap.manifest_view
         )
         merged = merge_odoo_conf_sections(disk_data, manifest_overrides)
+        if cluster:
+            merged.setdefault("options", {}).update(constants.CLUSTER_ODOO_CONF_FORCED)
 
         odoo_config.clear()
         for section_name, section_values in merged.items():

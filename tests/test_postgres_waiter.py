@@ -94,8 +94,9 @@ class VerifyPostgresCredentialsTests(unittest.TestCase):
         fake_psycopg2.connect.side_effect = missing
 
         with patch.dict("sys.modules", {"psycopg2": fake_psycopg2}):
-            with self.assertRaises(PostgresError):
+            with self.assertRaises(PostgresError) as ctx:
                 waiter.verify_postgres_credentials("mydb", "odoo", "odoo")
+        self.assertEqual(ctx.exception.exit_code, 12)
 
     @patch.object(waiter_mod, "time")
     def test_role_missing_raises_even_with_allow_missing(self, mock_time):
@@ -108,10 +109,27 @@ class VerifyPostgresCredentialsTests(unittest.TestCase):
         fake_psycopg2.connect.side_effect = role_err
 
         with patch.dict("sys.modules", {"psycopg2": fake_psycopg2}):
-            with self.assertRaises(PostgresError):
+            with self.assertRaises(PostgresError) as ctx:
                 waiter.verify_postgres_credentials(
                     "mydb", "odoo", "odoo", allow_missing=True
                 )
+        self.assertEqual(ctx.exception.exit_code, 11)
+
+    @patch.object(waiter_mod, "time")
+    def test_password_failure_exit_code(self, mock_time):
+        mock_time.time.return_value = 0.0
+        waiter = self._waiter()
+        op_err = self._op_error_type()
+        fake_psycopg2 = MagicMock()
+        fake_psycopg2.OperationalError = op_err
+        fake_psycopg2.connect.side_effect = op_err(
+            'FATAL:  password authentication failed for user "odoo"'
+        )
+
+        with patch.dict("sys.modules", {"psycopg2": fake_psycopg2}):
+            with self.assertRaises(PostgresError) as ctx:
+                waiter.verify_postgres_credentials("mydb", "odoo", "bad")
+        self.assertEqual(ctx.exception.exit_code, 11)
 
 
 if __name__ == "__main__":

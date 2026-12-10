@@ -136,7 +136,7 @@ class DepsLockManagerDivergenceWarningTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             config = MagicMock()
             config.project_dir = tmp
-            config.policy.is_ci.return_value = False
+            config.policy.builds_image.return_value = False
             config.policy.is_developer.return_value = True
             config.project_settings.odoo_git_link = "https://github.com/odoo/odoo.git 17.0"
             config.project_settings.dependencies = []
@@ -178,7 +178,7 @@ class DepsLockManagerManifestSourceTests(unittest.TestCase):
     def test_load_from_manifest_locks_git(self):
         config = MagicMock()
         config.project_dir = "/tmp/project"
-        config.policy.is_ci.return_value = False
+        config.policy.builds_image.return_value = False
         config.project_settings.odoo_git_link = "https://github.com/odoo/odoo.git 17.0"
         config.project_settings.dependencies = ["https://github.com/OCA/web.git 17.0"]
         config.bootstrap.manifest_view = ManifestView(
@@ -216,7 +216,7 @@ class DepsLockManagerApplyModeLogTests(unittest.TestCase):
     def test_enter_apply_mode_logs_manifest_source(self):
         config = MagicMock()
         config.project_dir = "/tmp/project"
-        config.policy.is_ci.return_value = False
+        config.policy.builds_image.return_value = False
         config.project_settings.odoo_git_link = "https://github.com/odoo/odoo.git 17.0"
         config.project_settings.dependencies = []
         config.bootstrap.developing_project = None
@@ -244,7 +244,7 @@ class DepsLockManagerApplyModeLogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             config = MagicMock()
             config.project_dir = tmp
-            config.policy.is_ci.return_value = False
+            config.policy.builds_image.return_value = False
             config.bootstrap.manifest_view = None
             save_deps_lock(
                 f"{tmp}/.odpm/deps.lock.json",
@@ -371,7 +371,7 @@ class SyncManifestLocksCollectTests(unittest.TestCase):
             config.project_dir = tmp
             config.repo_odpm_json = manifest_path
             config.policy.is_developer.return_value = True
-            config.policy.is_ci.return_value = False
+            config.policy.builds_image.return_value = False
             config.arguments = MagicMock(sync_manifest_locks=True)
             config.bootstrap.manifest_view = ManifestView(
                 manifest_schema=constants.MANIFEST_SCHEMA_V2,
@@ -405,7 +405,7 @@ class SyncManifestLocksCollectTests(unittest.TestCase):
             config.project_dir = tmp
             config.repo_odpm_json = f"{tmp}/developing/odpm.json"
             config.policy.is_developer.return_value = True
-            config.policy.is_ci.return_value = False
+            config.policy.builds_image.return_value = False
             config.arguments = MagicMock(sync_manifest_locks=False)
             config.bootstrap.manifest_view = ManifestView(
                 manifest_schema=constants.MANIFEST_SCHEMA_V2,

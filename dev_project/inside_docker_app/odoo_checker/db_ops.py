@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import inspect
 import os
 import shutil
 from contextlib import closing
@@ -220,3 +221,36 @@ class OdooDbOps:
     def ensure_database_exists(self, db_name: str) -> None:
         if not self._db_exist(db_name):
             self._db_create(db_name)
+
+    def initialize_existing_database(self, db_name: str) -> None:
+        """Install ``base`` into an existing empty database (no CREATE DATABASE).
+
+        Odoo < 20 ``service.db._initialize_db`` swallows errors (it only logs
+        ``CREATE DATABASE failed``); callers must re-check the database state.
+        """
+        country_code = normalize_country_code(self.creation.db_country_code)
+        _logger.info("Initializing existing database %s in place", db_name)
+        if self._use_modules_db:
+            self.odoo.modules.db._initialize_db(
+                db_name,
+                demo=self.creation.create_demo,
+                user_login=self.creation.db_default_admin_login,
+                user_password=self.creation.db_default_admin_password,
+                lang=self.creation.db_lang,
+                country_code=country_code,
+            )
+            return
+        initialize = self.odoo.service.db._initialize_db
+        parameters = inspect.signature(initialize).parameters
+        candidates = {
+            "demo": self.creation.create_demo,
+            "lang": self.creation.db_lang,
+            "user_password": self.creation.db_default_admin_password,
+            "login": self.creation.db_default_admin_login,
+            "country_code": country_code,
+        }
+        kwargs = {key: value for key, value in candidates.items() if key in parameters}
+        if "id" in parameters:
+            initialize(None, db_name, **kwargs)
+        else:
+            initialize(db_name, **kwargs)

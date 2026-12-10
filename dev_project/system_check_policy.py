@@ -145,7 +145,7 @@ class SystemCheckPolicy:
         return cls._build(
             check_system=check_system,
             is_developer=scenario == constants.DEVELOPER_SCENARIO,
-            is_ci=scenario == constants.CI_SCENARIO,
+            is_ci=scenario in constants.IMAGE_SCENARIOS,
             arguments=arguments,
             environ=environ,
         )

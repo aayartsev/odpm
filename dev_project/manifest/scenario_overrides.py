@@ -346,6 +346,10 @@ def validate_scenario_manifest(
     )
 
     for scenario in sorted(constants.ODPM_SCENARIO_VALUES):
+        if scenario == constants.CLUSTER_SCENARIO:
+            # Root list_db/dbfilter stay valid for other scenarios; the cluster
+            # bake forces them (config/odoo_conf.py), only scenarios.cluster is rejected.
+            continue
         _validate_effective_slice(
             resolve_effective_manifest_slice(raw, scenario),
             scenario=scenario,

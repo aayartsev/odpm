@@ -74,7 +74,7 @@ odpm prepare --secrets-file ~/new-secrets.json
 | `--git-worktree` | Materialize remote git as bare mirrors + per-tenant worktrees under `ODOO_PROJECTS_DIR` (same as `ODPM_GIT_WORKTREE=1`; ADR-028) |
 | `odpm image <layer> ensure` | Ensure a CI image layer: `base`, `platform`, `venv`, `deps`, `app`, `lint` (ADR-027); **first** scoped prepare (sources + secrets + Dockerfile/dockerignore), **then** layer build — intentional coupling, no build-only mode |
 | `odpm image … --from REF` | Explicit parent for `deps` / `app` (else venv or deps) |
-| `odpm build` | Layered shortcut for **`ci`**: base → platform → venv → deps? → app (error otherwise) |
+| `odpm build` | Layered shortcut for **`ci`** and **`cluster`**: base → platform → venv → deps? → app (error otherwise) |
 | `--image-tag TAG` | Final image name/tag for `build` / `image app ensure` |
 | `--image-builder {docker,kaniko}` | CI image build backend (default `docker`) |
 | `--image-push` | After build, publish the image (publish-tag alias after kaniko via `crane copy`) |
@@ -82,6 +82,8 @@ odpm prepare --secrets-file ~/new-secrets.json
 | `-V`, `--version` | Show odpm version |
 
 CI flow: `prepare --stop-after sources` → `plan` (layer hit/miss) → `image … ensure` or `build`. Registry tag families: **dev** (profile `full`) and **runtime** (profile `medium`) via `ODPM_BASE_IMAGE_PROFILE`. Scenario `ci` and base profile `ci` are **not** renamed. See [ci scenario](../scenarios/ci.md), [ADR-027](https://github.com/aayartsev/odpm/blob/4.8.0-dev/docs/contributing/adr-027-layered-ci-images.md).
+
+The `cluster` scenario uses the same commands and the same allowed-command list as `ci`; the default image name is `…-cluster:latest` and the image contains no passwords — see [cluster scenario](../scenarios/cluster.md).
 
 Deprecated synonyms: `--skip-start` → `odpm prepare`; `--build-image` → `odpm build` (layered chain).
 

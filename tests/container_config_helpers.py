@@ -40,7 +40,7 @@ _MINIMAL_CONTAINER_CONFIG = {
 def _apply_debugger_defaults(payload: dict) -> dict:
     scenario = payload.get("odpm_scenario")
     if "debugger" not in payload:
-        if scenario == constants.SERVER_SCENARIO or scenario == constants.CI_SCENARIO:
+        if scenario == constants.SERVER_SCENARIO or scenario in constants.IMAGE_SCENARIOS:
             payload["debugger"] = None
         else:
             payload["debugger"] = dict(_DEFAULT_DEBUGGER)

@@ -93,7 +93,7 @@ class ScenarioPolicy:
         )
         pg_bind, pub_bind = effective_binds(normalized, effective_security)
 
-        if normalized == constants.CI_SCENARIO:
+        if normalized in constants.IMAGE_SCENARIOS:
             policy = cls(
                 scenario=normalized,
                 odoo_image_attr="odoo_ci_image_name",
@@ -179,6 +179,13 @@ class ScenarioPolicy:
     def is_ci(self) -> bool:
         return self.scenario == constants.CI_SCENARIO
 
+    def is_cluster(self) -> bool:
+        return self.scenario == constants.CLUSTER_SCENARIO
+
+    def builds_image(self) -> bool:
+        """CI and cluster bake a self-contained image; config is not mounted from host."""
+        return self.scenario in constants.IMAGE_SCENARIOS
+
     def is_developer(self) -> bool:
         return self.scenario == constants.DEVELOPER_SCENARIO
 
@@ -196,12 +203,12 @@ class ScenarioPolicy:
         return not self.is_developer()
 
     def mount_runtime_config_from_host(self) -> bool:
-        """Dev/server mount .odpm/runtime/config.json; CI bakes config into the image."""
-        return not self.is_ci()
+        """Dev/server mount .odpm/runtime/config.json; CI/cluster bake config into the image."""
+        return not self.builds_image()
 
     def mount_runtime_secrets_from_host(self) -> bool:
-        """Dev/server mount .odpm/runtime/secrets.json; CI has no host secrets file."""
-        return not self.is_ci()
+        """Dev/server mount .odpm/runtime/secrets.json; CI/cluster have no host secrets file."""
+        return not self.builds_image()
 
     def runtime_unix_user(self) -> str:
         """Unix user for compose and base image (host-aligned except CI)."""

@@ -36,6 +36,7 @@ odpm alone does not guarantee "ARM laptop = x86_64 build server" parity: for App
 | Developer | `developer` | Sources from disk, debugger, Odoo development mode |
 | System administrator | `server` | Same project composition, no debugger, stronger DB isolation |
 | Build engineer | `ci` | Image with baked sources and Python environment |
+| Cluster platform | `cluster` | The same image without passwords: one pod per client, the database is created by the platform ([cluster scenario](cluster.md)) |
 
 The **`odpm plan`** command helps agree before changes: everyone sees the same preparation steps and differences in generated files.
 

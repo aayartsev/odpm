@@ -20,6 +20,7 @@ from .types import MappedPath
 
 if TYPE_CHECKING:
     from .environment import CreateProjectEnvironment
+from .bake_secret_scan import ensure_context_has_no_secrets
 from .secrets import prepare_secrets_for_ci_bake, secrets_runtime_path
 
 _logger = get_module_logger(__name__)
@@ -220,8 +221,32 @@ class CiImageBuilder:
         bootstrap.reload_manifest_view_from_source_raw()
         bootstrap.generate_odoo_conf_docker_data()
 
-    def _write_ci_secrets_runtime(self, context_dir: str) -> bool:
+    def _is_cluster(self) -> bool:
+        return self.env.host_ctx.policy.is_cluster()
 
+    def _odoo_conf_data_for_bake(self) -> dict:
+        data = self.env.host_ctx.docker_layout.odoo_config_data
+        if not self._is_cluster():
+            return data
+        options = {
+            key: value
+            for key, value in dict(data.get("options") or {}).items()
+            if key != "admin_passwd"
+        }
+        return {**data, "options": options}
+
+    def _ensure_cluster_context_has_no_secrets(self, context_dir: str) -> None:
+        if not self._is_cluster():
+            return
+        ensure_context_has_no_secrets(
+            context_dir,
+            self.env.host_ctx.project_dir,
+            self.env.bootstrap.user_settings,
+        )
+
+    def _write_ci_secrets_runtime(self, context_dir: str) -> bool:
+        if self._is_cluster():
+            return False
         if not prepare_secrets_for_ci_bake(self.env.host_ctx.project_dir, self.env.bootstrap):
             return False
 
@@ -294,11 +319,12 @@ class CiImageBuilder:
         self._reset_build_context_dir(dest)
         copied_dev = self._copy_developing_for_app(dest)
         write_odoo_config_data_to_file(
-            self.env.host_ctx.docker_layout.odoo_config_data,
+            self._odoo_conf_data_for_bake(),
             os.path.join(dest, constants.ODOO_CONF_NAME),
         )
         self._write_ci_runtime_config(dest)
         baked_secrets = self._write_ci_secrets_runtime(dest)
+        self._ensure_cluster_context_has_no_secrets(dest)
         _logger.info(
             "prepare_app_build_context: %s (developing=%s, %s, %s%s, %s s)",
             dest,
@@ -341,7 +367,7 @@ class CiImageBuilder:
             copied += 1
 
         write_odoo_config_data_to_file(
-            self.env.host_ctx.docker_layout.odoo_config_data,
+            self._odoo_conf_data_for_bake(),
             os.path.join(context_dir, constants.ODOO_CONF_NAME),
         )
         dockerignore_path = os.path.join(context_dir, constants.DOCKERIGNORE)
@@ -352,6 +378,7 @@ class CiImageBuilder:
         self._write_ci_venv_spec(context_dir)
         self._write_ci_runtime_config(context_dir)
         baked_secrets = self._write_ci_secrets_runtime(context_dir)
+        self._ensure_cluster_context_has_no_secrets(context_dir)
 
         _logger.info(
             "prepare_ci_build_context: %s (%s source tree(s), %s, %s, %s, %s%s)",

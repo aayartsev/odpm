@@ -159,8 +159,14 @@ msgstr "Cannot list Docker containers: {DETAILS}"
 msgid "Cannot load local plugin module: {PATH}"
 msgstr "Cannot load local plugin module: {PATH}"
 
+msgid "Cannot parse conf.d file {PATH}: {DETAIL}"
+msgstr "Cannot parse conf.d file {PATH}: {DETAIL}"
+
 msgid "Cannot read docker-compose.yml at {PATH}: {ERROR}"
 msgstr "Cannot read docker-compose.yml at {PATH}: {ERROR}"
+
+msgid "Cannot read {ENV} file {PATH}: {DETAIL}"
+msgstr "Cannot read {ENV} file {PATH}: {DETAIL}"
 
 msgid "Canonical git pins: odpm.json locks.git; run --update-lock to refresh .odpm/deps.lock.json."
 msgstr "Canonical git pins: odpm.json locks.git; run --update-lock to refresh .odpm/deps.lock.json."
@@ -194,6 +200,9 @@ msgstr "Clone or update the Odoo platform git repo (and build date when unlocked
 
 msgid "Clone or update the developing project git repo"
 msgstr "Clone or update the developing project git repo"
+
+msgid "Cluster image build context contains a secret value in {PATH}; the cluster image must not contain passwords. Remove it from the project sources or pass it to the pod via environment or a file."
+msgstr "Cluster image build context contains a secret value in {PATH}; the cluster image must not contain passwords. Remove it from the project sources or pass it to the pod via environment or a file."
 
 msgid "Collect resolved git commits and write .odpm/deps.lock.json"
 msgstr "Collect resolved git commits and write .odpm/deps.lock.json"
@@ -264,6 +273,9 @@ msgstr "Container start skipped (odpm prepare)."
 msgid "Control+C pressed; stopping."
 msgstr "Control+C pressed; stopping."
 
+msgid "Could not acquire the database init lock for {DBNAME} within {SECONDS}s (another pod may still be initializing it)"
+msgstr "Could not acquire the database init lock for {DBNAME} within {SECONDS}s (another pod may still be initializing it)"
+
 msgid "Could not list remote databases ({DETAIL}); continuing with the backup request."
 msgstr "Could not list remote databases ({DETAIL}); continuing with the backup request."
 
@@ -287,6 +299,9 @@ msgstr "Database drift resolution aborted."
 
 msgid "Database status"
 msgstr "Database status"
+
+msgid "Database {DBNAME} is being initialized by another pod; waiting"
+msgstr "Database {DBNAME} is being initialized by another pod; waiting"
 
 msgid "Deploy marker is missing developing_sha: {PATH}"
 msgstr "Deploy marker is missing developing_sha: {PATH}"
@@ -420,8 +435,8 @@ msgstr "Host port: {PORT}"
 msgid "If you want drop this file to default values, just delete it"
 msgstr "If you want drop this file to default values, just delete it"
 
-msgid "In the ci scenario use odpm prepare, odpm build, or odpm image (odpm up / bare compose up is not allowed)."
-msgstr "In the ci scenario use odpm prepare, odpm build, or odpm image (odpm up / bare compose up is not allowed)."
+msgid "In the {SCENARIO} scenario use odpm prepare, odpm build, or odpm image (odpm up / bare compose up is not allowed)."
+msgstr "In the {SCENARIO} scenario use odpm prepare, odpm build, or odpm image (odpm up / bare compose up is not allowed)."
 
 msgid "Infisical HTTP {STATUS} for {PATH}"
 msgstr "Infisical HTTP {STATUS} for {PATH}"
@@ -437,6 +452,9 @@ msgstr "Infisical requires exactly one of project_id or project_slug"
 
 msgid "Infisical secrets missing after fetch: {KEYS}"
 msgstr "Infisical secrets missing after fetch: {KEYS}"
+
+msgid "Initialization of tenant database {DBNAME} did not complete ({REASON}); see the log above, then recreate the database empty"
+msgstr "Initialization of tenant database {DBNAME} did not complete ({REASON}); see the log above, then recreate the database empty"
 
 msgid "Interactive input is not available in non-interactive mode."
 msgstr "Interactive input is not available in non-interactive mode."
@@ -464,6 +482,9 @@ msgstr "Invalid Kaniko executor mode choice %r, using %s"
 
 msgid "Invalid ODPM_IDE choice %r, using %s"
 msgstr "Invalid ODPM_IDE choice %r, using %s"
+
+msgid "Invalid PostgreSQL port {VALUE!r} (from {SOURCE})"
+msgstr "Invalid PostgreSQL port {VALUE!r} (from {SOURCE})"
 
 msgid "Invalid choice. Please enter one of: {CHOICES}"
 msgstr "Invalid choice. Please enter one of: {CHOICES}"
@@ -729,6 +750,9 @@ msgstr "PostgreSQL data directory initialization state changed: {PREVIOUS} -> {C
 msgid "PostgreSQL database {DBNAME} does not exist yet; credentials are valid against the cluster and the database may be created later."
 msgstr "PostgreSQL database {DBNAME} does not exist yet; credentials are valid against the cluster and the database may be created later."
 
+msgid "PostgreSQL database {DBNAME} does not exist; it must be created before the pod starts"
+msgstr "PostgreSQL database {DBNAME} does not exist; it must be created before the pod starts"
+
 msgid "PostgreSQL host port changed: {PREVIOUS} -> {CURRENT}."
 msgstr "PostgreSQL host port changed: {PREVIOUS} -> {CURRENT}."
 
@@ -972,6 +996,18 @@ msgstr "Switching project {PROJECT_NAME} to branch {BRANCH_NAME}"
 msgid "System checker is not attached to CreateProjectEnvironment"
 msgstr "System checker is not attached to CreateProjectEnvironment"
 
+msgid "Tenant database name is not set: pass -d <name> or PGDATABASE to the pod"
+msgstr "Tenant database name is not set: pass -d <name> or PGDATABASE to the pod"
+
+msgid "Tenant database {DBNAME} is empty and {ENV} is not set; the administrator password is required to initialize it"
+msgstr "Tenant database {DBNAME} is empty and {ENV} is not set; the administrator password is required to initialize it"
+
+msgid "Tenant database {DBNAME} is partially initialized ({REASON}); restore it or recreate it empty, then restart the pod"
+msgstr "Tenant database {DBNAME} is partially initialized ({REASON}); restore it or recreate it empty, then restart the pod"
+
+msgid "Tenant database {DBNAME}: {STATE} ({REASON})"
+msgstr "Tenant database {DBNAME}: {STATE} ({REASON})"
+
 msgid "The {ODOO_GIT_LINK_PARAM} parameter can only be used together with the {INIT_PARAM} parameter"
 msgstr "The {ODOO_GIT_LINK_PARAM} parameter can only be used together with the {INIT_PARAM} parameter"
 
@@ -1193,6 +1229,12 @@ msgstr "clone or update dependency repos"
 
 msgid "clone or update developing project"
 msgstr "clone or update developing project"
+
+msgid "cluster: effective odoo.conf options: {OPTIONS}"
+msgstr "cluster: effective odoo.conf options: {OPTIONS}"
+
+msgid "cluster: ignoring operations baked into the image at build time: {PARAMS}"
+msgstr "cluster: ignoring operations baked into the image at build time: {PARAMS}"
 
 msgid "compose fragment {NAME} stale"
 msgstr "compose fragment {NAME} stale"
@@ -1500,6 +1542,9 @@ msgstr "odoo config template stale"
 msgid "odoo.conf and template up to date"
 msgstr "odoo.conf and template up to date"
 
+msgid "odoo.conf db settings must be empty in cluster scenario"
+msgstr "odoo.conf db settings must be empty in cluster scenario"
+
 msgid "odoo.conf db_host ({CURRENT}) does not match postgres service name ({PREVIOUS})."
 msgstr "odoo.conf db_host ({CURRENT}) does not match postgres service name ({PREVIOUS})."
 
@@ -1710,8 +1755,17 @@ msgstr "{AFFIX_ENV} is set; ignoring {LEGACY_ENV}={VALUE!r} (postgres service wi
 msgid "{COUNT} shell command(s)"
 msgstr "{COUNT} shell command(s)"
 
+msgid "{ENV} is not set; using a random Odoo master password for this process"
+msgstr "{ENV} is not set; using a random Odoo master password for this process"
+
+msgid "{ENV} must be a positive integer, got {VALUE!r}"
+msgstr "{ENV} must be a positive integer, got {VALUE!r}"
+
 msgid "{ENV}=1 requires sudo on PATH for Kaniko direct mode."
 msgstr "{ENV}=1 requires sudo on PATH for Kaniko direct mode."
+
+msgid "{PATH}: option {KEY} is managed by odpm in the cluster scenario and cannot be set in conf.d"
+msgstr "{PATH}: option {KEY} is managed by odpm in the cluster scenario and cannot be set in conf.d"
 
 msgid "{SOURCE} cannot declare reserved compose service {NAME}; use manifest service_patches instead"
 msgstr "{SOURCE} cannot declare reserved compose service {NAME}; use manifest service_patches instead"

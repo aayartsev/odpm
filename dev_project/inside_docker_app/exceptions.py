@@ -1,5 +1,7 @@
 """Container-side error hierarchy (separate from host ``dev_project.errors``)."""
 
+from ..constants import EXIT_CLUSTER_CONFIG_INVALID
+
 
 class ContainerError(Exception):
     def __init__(self, message: str, *, exit_code: int = 1) -> None:
@@ -25,6 +27,17 @@ class PostgresError(ContainerError):
 
 class OdooStartupError(ContainerError):
     pass
+
+
+class TenantDatabaseError(PostgresError):
+    """Tenant database is missing or partially initialized (cluster)."""
+
+
+class ClusterConfigError(ContainerError):
+    """Pod configuration is invalid; retrying will not help (cluster)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, exit_code=EXIT_CLUSTER_CONFIG_INVALID)
 
 
 class NonExistentParameter(ContainerError):

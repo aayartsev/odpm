@@ -62,6 +62,7 @@ def apply_odoo_config(
     *,
     odoo_config_data: dict,
     docker_path_odoo_conf: str,
+    force_list_db: bool = True,
 ) -> None:
     write_odoo_config_data_to_file(odoo_config_data, docker_path_odoo_conf)
     parse_argv = ["-c", docker_path_odoo_conf]
@@ -69,4 +70,5 @@ def apply_odoo_config(
         runtime.odoo.tools.config.parse_config(parse_argv, setup_logging=True)
     else:
         runtime.odoo.tools.config.parse_config(parse_argv)
-    runtime.odoo_config_object["list_db"] = True
+    if force_list_db:
+        runtime.odoo_config_object["list_db"] = True

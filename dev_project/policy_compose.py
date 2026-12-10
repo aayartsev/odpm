@@ -18,6 +18,7 @@ PRESETS: dict[str, SecurityProfile] = {
     constants.DEVELOPER_SCENARIO: SECURITY_PROFILE_CONVENIENCE,
     constants.SERVER_SCENARIO: SECURITY_PROFILE_HARDENED,
     constants.CI_SCENARIO: SECURITY_PROFILE_CONVENIENCE,
+    constants.CLUSTER_SCENARIO: SECURITY_PROFILE_CONVENIENCE,
 }
 
 
@@ -44,7 +45,7 @@ def effective_binds(
 
     CI port topology is scenario-owned regardless of profile override.
     """
-    if scenario == constants.CI_SCENARIO:
+    if scenario in constants.IMAGE_SCENARIOS:
         return True, False
     return binds_for_security_profile(profile)
 
@@ -54,6 +55,6 @@ def password_bootstrap_enabled(
     profile: SecurityProfile,
 ) -> bool:
     """True when hardened file-provider bootstrap of Odoo password secrets applies."""
-    if scenario == constants.CI_SCENARIO:
+    if scenario in constants.IMAGE_SCENARIOS:
         return False
     return profile == SECURITY_PROFILE_HARDENED

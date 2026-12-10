@@ -126,7 +126,7 @@ Optional object for **team-wide** Odoo settings in git (preview, staging, produc
 | Layer | Keys | Scenarios |
 |-------|------|-----------|
 | Global | `addons_path`, `data_dir`, `admin_passwd`, `http_port` | forbidden everywhere |
-| Scenario | `db_host`, `db_port`, `db_user`, `db_password` | forbidden in `developer` / `server`; **allowed** in effective `ci` |
+| Scenario | `db_host`, `db_port`, `db_user`, `db_password` | forbidden in `developer` / `server` / `cluster`; **allowed** in effective `ci` |
 
 See [odoo.conf](odoo-conf.md).
 
@@ -176,7 +176,7 @@ In **`ci`** the host mount is disabled — `required` checks are skipped; an ove
 
 ## `scenarios` block (per `ODPM_SCENARIO` overlays, 4.7)
 
-Optional **manifest v2** object to override `odoo_conf`, `services`, `service_patches`, `service_sources`, `requirements`, `dependencies`, `hooks`, and `secrets` **per scenario** from project `.env` (`ODPM_SCENARIO`: `developer`, `server`, `ci`). One `odpm.json` in git — different effective settings on laptop, server, and CI without `${VAR}` workarounds.
+Optional **manifest v2** object to override `odoo_conf`, `services`, `service_patches`, `service_sources`, `requirements`, `dependencies`, `hooks`, and `secrets` **per scenario** from project `.env` (`ODPM_SCENARIO`: `developer`, `server`, `ci`, `cluster`). One `odpm.json` in git — different effective settings on laptop, server, and CI without `${VAR}` workarounds. `scenarios.cluster.odoo_conf` rejects `db_*`, `list_db`, `dbfilter`, and `db_system`; root-level `list_db` / `dbfilter` are allowed, the `cluster` build replaces them anyway ([cluster scenario](../scenarios/cluster.md)).
 
 | Mode | Condition | Effective slice |
 |------|-----------|-----------------|

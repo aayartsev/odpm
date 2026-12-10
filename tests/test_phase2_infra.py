@@ -198,7 +198,7 @@ class SystemCheckerExtraTests(unittest.TestCase):
     ):
         config = self._config()
         config.policy = MagicMock()
-        config.policy.is_ci.return_value = False
+        config.policy.builds_image.return_value = False
         config.policy.is_developer.return_value = True
         config.policy.is_server.return_value = False
         config.policy.scenario = constants.DEVELOPER_SCENARIO
@@ -219,7 +219,7 @@ class SystemCheckerExtraTests(unittest.TestCase):
     ):
         config = self._config()
         config.policy = MagicMock()
-        config.policy.is_ci.return_value = False
+        config.policy.builds_image.return_value = False
         config.policy.is_developer.return_value = True
         config.policy.is_server.return_value = False
         config.policy.scenario = constants.DEVELOPER_SCENARIO
@@ -242,7 +242,7 @@ class SystemCheckerExtraTests(unittest.TestCase):
     ):
         config = self._config()
         config.policy = MagicMock()
-        config.policy.is_ci.return_value = False
+        config.policy.builds_image.return_value = False
         config.policy.is_developer.return_value = False
         config.policy.is_server.return_value = True
         config.policy.scenario = constants.SERVER_SCENARIO

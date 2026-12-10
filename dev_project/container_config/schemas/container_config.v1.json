@@ -71,7 +71,7 @@
     },
     "odpm_scenario": {
       "type": "string",
-      "enum": ["developer", "server", "ci"]
+      "enum": ["developer", "server", "ci", "cluster"]
     },
     "venv_mode": {
       "type": "string",

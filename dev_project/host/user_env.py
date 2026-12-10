@@ -144,7 +144,7 @@ class CreateUserEnvironment:
         return env_data
 
     def _scenario_env_data_interactive(self, *, scenario: str) -> EnvData:
-        if scenario == constants.CI_SCENARIO:
+        if scenario in constants.IMAGE_SCENARIOS:
             data = EnvData(
                 BACKUP_DIR=os.path.join(os.path.expanduser("~"), "odoo_backups"),
                 ODOO_PROJECTS_DIR=self.get_from_user_odoo_projects_src_dir(),

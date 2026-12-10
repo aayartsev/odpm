@@ -207,14 +207,14 @@ class OdpmPipeline:
         if ports is None:
             return
         scenario = ports.plan.host_ctx.policy.scenario
-        if scenario != constants.CI_SCENARIO:
+        if scenario not in constants.IMAGE_SCENARIOS:
             return
         if cli_allows_ci_explicit_mode(self.cli_args):
             return
         message = _(
-            "In the ci scenario use odpm prepare, odpm build, or odpm image "
+            "In the {SCENARIO} scenario use odpm prepare, odpm build, or odpm image "
             "(odpm up / bare compose up is not allowed)."
-        )
+        ).format(SCENARIO=scenario)
         raise ConfigError(message)
 
     def _project_environment(self) -> CreateProjectEnvironment:

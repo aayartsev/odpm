@@ -193,7 +193,7 @@ class SourcePlanAnalyzeTests(unittest.TestCase):
 class SourcesChangeCheckEligibleTests(unittest.TestCase):
     def test_ci_stop_after_sources(self):
         ctx = MagicMock()
-        ctx.host_ctx.policy.is_ci.return_value = True
+        ctx.host_ctx.policy.builds_image.return_value = True
         ctx.args = OdpmCliArgs(stop_after=cli_params.STOP_AFTER_SOURCES)
         with patch.dict(os.environ, {ODPM_FORCE_FULL_SOURCES: ""}, clear=False):
             os.environ.pop(ODPM_FORCE_FULL_SOURCES, None)
@@ -201,7 +201,7 @@ class SourcesChangeCheckEligibleTests(unittest.TestCase):
 
     def test_non_ci(self):
         ctx = MagicMock()
-        ctx.host_ctx.policy.is_ci.return_value = False
+        ctx.host_ctx.policy.builds_image.return_value = False
         ctx.args = OdpmCliArgs(stop_after=cli_params.STOP_AFTER_SOURCES)
         self.assertFalse(sources_change_check_eligible(ctx))
 
@@ -209,7 +209,7 @@ class SourcesChangeCheckEligibleTests(unittest.TestCase):
 class SourcesChangeCheckEvaluateTests(unittest.TestCase):
     def test_materialize_platform_noop_on_hit(self):
         ctx = MagicMock()
-        ctx.host_ctx.policy.is_ci.return_value = True
+        ctx.host_ctx.policy.builds_image.return_value = True
         ctx.args = OdpmCliArgs(stop_after=cli_params.STOP_AFTER_SOURCES)
         ctx.host_ctx.arguments = ctx.args
         ctx.source_plan = SourcePlanResult(

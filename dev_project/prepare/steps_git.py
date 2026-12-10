@@ -288,7 +288,7 @@ def evaluate_git_lock_verify(ctx: PrepareContext) -> PlanStep:
         "git.lock_verify",
         description,
         "run",
-        ctx.host_ctx.policy.is_ci(),
+        ctx.host_ctx.policy.builds_image(),
         reason,
     )
 

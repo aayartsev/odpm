@@ -192,7 +192,7 @@ class SystemChecker(SystemCheckerProtocol):
     def _ensure_platform_sources(self) -> None:
         config = self.bootstrap
         policy = config.policy
-        if policy.is_ci():
+        if policy.builds_image():
             return
         if not (policy.is_developer() or policy.is_server()):
             return

@@ -730,9 +730,9 @@ RU_MESSAGES: dict[str, str] = {
     "Interactive input is not available in non-interactive mode.": (
         "Интерактивный ввод недоступен в неинтерактивном режиме."
     ),
-    "In the ci scenario use odpm prepare, odpm build, or odpm image "
+    "In the {SCENARIO} scenario use odpm prepare, odpm build, or odpm image "
     "(odpm up / bare compose up is not allowed).": (
-        "В сценарии ci используйте odpm prepare, odpm build или odpm image "
+        "В сценарии {SCENARIO} используйте odpm prepare, odpm build или odpm image "
         "(odpm up / обычный compose up запрещён)."
     ),
     "crane is required to check remote image presence for layered "
@@ -1473,6 +1473,77 @@ RU_MESSAGES: dict[str, str] = {
     ),
     "cannot fetch secrets: project directory is not set": (
         "нельзя получить секреты: каталог проекта не задан"
+    ),
+    # Cluster scenario (ADR-031).
+    "Cannot parse conf.d file {PATH}: {DETAIL}": (
+        "Не удалось разобрать файл conf.d {PATH}: {DETAIL}"
+    ),
+    "Cannot read {ENV} file {PATH}: {DETAIL}": (
+        "Не удалось прочитать файл из {ENV} ({PATH}): {DETAIL}"
+    ),
+    "Cluster image build context contains a secret value in {PATH}; the cluster "
+    "image must not contain passwords. Remove it from the project sources or pass "
+    "it to the pod via environment or a file.": (
+        "В контексте сборки образа cluster найдено значение секрета в {PATH}; "
+        "в образе cluster не должно быть паролей. Уберите его из исходников "
+        "проекта или передайте в под переменной окружения или файлом."
+    ),
+    "Could not acquire the database init lock for {DBNAME} within {SECONDS}s "
+    "(another pod may still be initializing it)": (
+        "Не удалось получить блокировку инициализации базы {DBNAME} за {SECONDS} с "
+        "(возможно, другой под ещё её инициализирует)"
+    ),
+    "Database {DBNAME} is being initialized by another pod; waiting": (
+        "База {DBNAME} инициализируется другим подом; ожидание"
+    ),
+    "Initialization of tenant database {DBNAME} did not complete ({REASON}); "
+    "see the log above, then recreate the database empty": (
+        "Инициализация базы клиента {DBNAME} не завершилась ({REASON}); "
+        "смотрите журнал выше, затем пересоздайте базу пустой"
+    ),
+    "Invalid PostgreSQL port {VALUE!r} (from {SOURCE})": (
+        "Неверный порт PostgreSQL {VALUE!r} (источник: {SOURCE})"
+    ),
+    "PostgreSQL database {DBNAME} does not exist; it must be created before the "
+    "pod starts": (
+        "База PostgreSQL {DBNAME} не существует; её нужно создать до запуска пода"
+    ),
+    "Tenant database name is not set: pass -d <name> or PGDATABASE to the pod": (
+        "Имя базы клиента не задано: передайте поду -d <имя> или PGDATABASE"
+    ),
+    "Tenant database {DBNAME} is empty and {ENV} is not set; the administrator "
+    "password is required to initialize it": (
+        "База клиента {DBNAME} пуста, а {ENV} не задана; для инициализации "
+        "нужен пароль администратора"
+    ),
+    "Tenant database {DBNAME} is partially initialized ({REASON}); restore it or "
+    "recreate it empty, then restart the pod": (
+        "База клиента {DBNAME} инициализирована частично ({REASON}); восстановите "
+        "её из копии или пересоздайте пустой, затем перезапустите под"
+    ),
+    "Tenant database {DBNAME}: {STATE} ({REASON})": (
+        "База клиента {DBNAME}: {STATE} ({REASON})"
+    ),
+    "cluster: effective odoo.conf options: {OPTIONS}": (
+        "cluster: итоговые параметры odoo.conf: {OPTIONS}"
+    ),
+    "cluster: ignoring operations baked into the image at build time: {PARAMS}": (
+        "cluster: пропускаются операции, вшитые в образ при сборке: {PARAMS}"
+    ),
+    "odoo.conf db settings must be empty in cluster scenario": (
+        "в сценарии cluster параметры подключения db_* в odoo.conf должны быть пустыми"
+    ),
+    "{ENV} is not set; using a random Odoo master password for this process": (
+        "{ENV} не задана; для этого процесса используется случайный главный "
+        "пароль Odoo"
+    ),
+    "{ENV} must be a positive integer, got {VALUE!r}": (
+        "{ENV} должна быть положительным целым числом, получено {VALUE!r}"
+    ),
+    "{PATH}: option {KEY} is managed by odpm in the cluster scenario and cannot "
+    "be set in conf.d": (
+        "{PATH}: параметр {KEY} в сценарии cluster задаёт odpm, его нельзя "
+        "менять в conf.d"
     ),
 }
 

@@ -50,7 +50,7 @@ ODOO_PLATFORM_DIR=/work/client/odoo/19.0
 | `ODPM_DEBUGGER_CONNECT_HOST` | Хост IDE для `pydevd_connect` (откуда контейнер подключается к Debug Server) | `host.docker.internal` |
 | `ODPM_DEBUGGER_SUSPEND` | `1` / `y` — Odoo ждёт IDE после `settrace` (`pydevd_connect`) | `0` |
 | `GEVENT_PORT` | Порт веб-сокетов gevent | `8072` |
-| `ODPM_SCENARIO` | `developer`, `server` или `ci` | `developer` |
+| `ODPM_SCENARIO` | `developer`, `server`, `ci` или `cluster` (образ для кластера без паролей — см. [сценарий cluster](../scenarios/cluster.md), там же переменные пода `PG*`, `ODPM_PG_WAIT_TIMEOUT` и другие) | `developer` |
 | `ODPM_CI_IMAGE_BUILDER` | Бэкенд `--build-image`: `docker` или `kaniko` (слабее CLI `--image-builder`; читается из layered `.env`, ADR-017) | `docker` |
 | `ODPM_CI_IMAGE_PUSH` | `1` / `true` / `yes` — push после `--build-image` (как `--image-push`) | выкл. |
 | `ODPM_IMAGE_FORCE_REBUILD` | `1` / `true` / `yes` — принудительно пересобрать **текущий** слой `image … ensure` (не родителей) | выкл. |

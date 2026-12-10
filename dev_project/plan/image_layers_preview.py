@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .. import constants
 from ..host.cli import params as cli_params
 from ..image_layers.fingerprint import (
     compute_app_fingerprint,
@@ -115,7 +116,7 @@ def build_image_layer_plan_steps(
         or args.command == cli_params.BUILD_SUBCOMMAND
         or args.command == cli_params.IMAGE_SUBCOMMAND
         or getattr(args, "stop_after", None) == cli_params.STOP_AFTER_SOURCES
-        or getattr(host_ctx.policy, "scenario", None) == "ci"
+        or getattr(host_ctx.policy, "scenario", None) in constants.IMAGE_SCENARIOS
     )
     if not show:
         return ()

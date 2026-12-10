@@ -190,7 +190,7 @@ def parse_dotenv_dict(env_dict: dict[str, str]) -> ParsedUserEnv:
         external_raw=env_dict.get(constants.ODPM_COMPOSE_NETWORK_EXTERNAL_ENV),
         naming=naming,
     )
-    if raw_scenario == constants.CI_SCENARIO:
+    if raw_scenario in constants.IMAGE_SCENARIOS:
         backups = env_dict.get(
             "BACKUP_DIR",
             os.path.join(str(Path.home()), "odoo_backups"),

@@ -37,7 +37,7 @@
 | Настройки пользователя | `UserSettingsState` | `user_settings.json` |
 | Манифест проекта | `ProjectSettingsState`, сырой `odpm.json` | Версии, зависимости, платформа |
 | Bootstrap git / манифест | `BootstrapState` | Ссылки developing/platform, `manifest_view` |
-| Политика сценария | `ScenarioPolicy` (`assembled.policy` / `host_ctx.policy`) | Правила `developer` / `server` / `ci` |
+| Политика сценария | `ScenarioPolicy` (`assembled.policy` / `host_ctx.policy`) | Правила `developer` / `server` / `ci` / `cluster`; «собирает ли образ» — `builds_image()`, особенности кластера — `is_cluster()` (ADR-031) |
 | Docker и аддоны | `DockerLayoutState`, `AddonLayoutState` | Шаблоны, тома, каталоги модулей |
 | Env и секреты | `EnvResolver`, сессия секретов | Подстановки `${…}` / `${@secret:…}` |
 | Исполнители на границе | `GitRepoCoordinator`, `OdooConfBuilder` (через ручку) | Клон/ссылки, генерация odoo.conf |

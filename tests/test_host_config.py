@@ -156,9 +156,21 @@ class ConfigPathsTests(unittest.TestCase):
         config.arguments = OdpmCliArgs()
         config.project_settings.odoo_version = "19.0"
         config.project_settings.platform_name = "odoo"
+        config.policy = ScenarioPolicy.from_scenario(constants.CI_SCENARIO)
         self.assertEqual(
             ConfigPaths(config).get_odoo_ci_image_name(),
             "odoo-19-0-ci:latest",
+        )
+
+    def test_get_odoo_ci_image_name_cluster_pattern(self):
+        config = MagicMock()
+        config.arguments = OdpmCliArgs()
+        config.project_settings.odoo_version = "19.0"
+        config.project_settings.platform_name = "odoo"
+        config.policy = ScenarioPolicy.from_scenario(constants.CLUSTER_SCENARIO)
+        self.assertEqual(
+            ConfigPaths(config).get_odoo_ci_image_name(),
+            "odoo-19-0-cluster:latest",
         )
 
     def test_get_postgres_data_local_storage_path_creates_directory(self):

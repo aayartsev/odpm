@@ -3,8 +3,9 @@ from __future__ import annotations
 import socket
 import time
 
+from ... import constants
 from ...translations import _
-from ..exceptions import PostgresError
+from ..exceptions import PostgresError, TenantDatabaseError
 from ...logging import get_module_logger
 
 _logger = get_module_logger(__name__)
@@ -25,6 +26,9 @@ _MSG_DB_MISSING_ALLOW = _(
     "PostgreSQL database {DBNAME} does not exist yet; "
     "credentials are valid against the cluster and the database may be created later."
 )
+_MSG_DB_MISSING = _(
+    "PostgreSQL database {DBNAME} does not exist; it must be created before the pod starts"
+)
 
 _TRANSIENT_SUBSTRINGS = (
     "starting up",
@@ -43,6 +47,16 @@ def _classify_operational_error(exc: Exception, *, user: str) -> str:
     if _is_transient_operational_error(exc):
         return _MSG_STILL_STARTING
     return _MSG_CONNECTION_FAILED.format(DETAIL=str(exc))
+
+
+def _is_auth_error(exc: Exception) -> bool:
+    text = str(exc).lower()
+    return (
+        ("role" in text and "does not exist" in text)
+        or "password authentication failed" in text
+        or "no pg_hba.conf entry" in text
+        or "no password supplied" in text
+    )
 
 
 def _is_transient_operational_error(exc: Exception) -> bool:
@@ -95,7 +109,9 @@ class PostgresWaiter:
             if elapsed_time >= self.timeout:
                 message = _MSG_STARTUP_TIMEOUT
                 _logger.error(message)
-                raise PostgresError(message)
+                raise PostgresError(
+                    message, exit_code=constants.EXIT_POSTGRES_UNAVAILABLE
+                )
 
             if self.is_postgres_up():
                 _logger.info("PostgreSQL is up and running")
@@ -107,8 +123,8 @@ class PostgresWaiter:
     def verify_postgres_credentials(
         self,
         dbname: str,
-        user: str,
-        password: str,
+        user: str | None,
+        password: str | None,
         *,
         max_attempts: int | None = None,
         allow_missing: bool = False,
@@ -135,12 +151,16 @@ class PostgresWaiter:
                     DBNAME=dbname,
                 )
                 _logger.error(message)
-                raise PostgresError(message)
+                raise PostgresError(
+                    message, exit_code=constants.EXIT_POSTGRES_UNAVAILABLE
+                )
 
             if max_attempts and attempt > max_attempts:
                 message = _MSG_MAX_ATTEMPTS.format(ATTEMPTS=max_attempts)
                 _logger.error(message)
-                raise PostgresError(message)
+                raise PostgresError(
+                    message, exit_code=constants.EXIT_POSTGRES_UNAVAILABLE
+                )
 
             _logger.info(
                 f"Attempt {attempt} | Elapsed: {elapsed:.1f}s | Checking '{dbname}'..."
@@ -163,15 +183,26 @@ class PostgresWaiter:
                 return
 
             except OperationalError as exc:
-                if allow_missing and _is_missing_database_error(exc):
-                    _logger.info(_MSG_DB_MISSING_ALLOW.format(DBNAME=dbname))
-                    return
+                if _is_missing_database_error(exc):
+                    if allow_missing:
+                        _logger.info(_MSG_DB_MISSING_ALLOW.format(DBNAME=dbname))
+                        return
+                    message = _MSG_DB_MISSING.format(DBNAME=dbname)
+                    _logger.error(message)
+                    raise TenantDatabaseError(
+                        message, exit_code=constants.EXIT_TENANT_DB_MISSING
+                    ) from exc
                 if _is_transient_operational_error(exc):
                     _logger.warning(f"Database not ready yet: {exc}")
                 else:
-                    message = _classify_operational_error(exc, user=user)
+                    message = _classify_operational_error(exc, user=user or "")
                     _logger.error(message)
-                    raise PostgresError(message) from exc
+                    exit_code = (
+                        constants.EXIT_POSTGRES_AUTH_FAILED
+                        if _is_auth_error(exc)
+                        else 1
+                    )
+                    raise PostgresError(message, exit_code=exit_code) from exc
             except Exception as exc:
                 message = _MSG_UNEXPECTED.format(DETAIL=exc)
                 _logger.error(message)

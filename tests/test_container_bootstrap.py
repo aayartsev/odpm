@@ -109,7 +109,7 @@ class PostgresWaiterErrorTests(unittest.TestCase):
         with patch.object(waiter, "is_postgres_up", return_value=False):
             with self.assertRaises(PostgresError) as ctx:
                 waiter.wait_for_postgres()
-        self.assertEqual(ctx.exception.exit_code, 1)
+        self.assertEqual(ctx.exception.exit_code, 10)
 
     def test_wait_for_postgres_db_missing_psycopg2_raises(self):
 

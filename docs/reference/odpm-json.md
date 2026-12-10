@@ -145,7 +145,7 @@ GIT_HOST=git.company.example
 | Слой | Ключи | Сценарии |
 |------|--------|----------|
 | Global | `addons_path`, `data_dir`, `admin_passwd`, `http_port` | запрещены везде |
-| Scenario | `db_host`, `db_port`, `db_user`, `db_password` | запрещены в `developer` / `server`; **разрешены** в effective `ci` |
+| Scenario | `db_host`, `db_port`, `db_user`, `db_password` | запрещены в `developer` / `server` / `cluster`; **разрешены** в effective `ci` |
 
 Подробнее: [odoo.conf](odoo-conf.md).
 
@@ -195,7 +195,7 @@ GIT_HOST=git.company.example
 
 ## Блок `scenarios` (overlays по `ODPM_SCENARIO`, 4.7)
 
-Необязательный объект в **manifest v2** для переопределения `odoo_conf`, `services`, `service_patches`, `service_sources`, `requirements`, `dependencies`, `hooks` и `secrets` **по сценарию** из project `.env` (`ODPM_SCENARIO`: `developer`, `server`, `ci`). Один `odpm.json` в git — разные effective-настройки на ноутбуке, сервере и CI без `${VAR}`-обходов.
+Необязательный объект в **manifest v2** для переопределения `odoo_conf`, `services`, `service_patches`, `service_sources`, `requirements`, `dependencies`, `hooks` и `secrets` **по сценарию** из project `.env` (`ODPM_SCENARIO`: `developer`, `server`, `ci`, `cluster`). Один `odpm.json` в git — разные effective-настройки на ноутбуке, сервере и CI без `${VAR}`-обходов. В `scenarios.cluster.odoo_conf` запрещены `db_*`, `list_db`, `dbfilter` и `db_system`; ключи `list_db` / `dbfilter` в корне манифеста допустимы — при сборке `cluster` они всё равно заменяются ([сценарий cluster](../scenarios/cluster.md)).
 
 | Режим | Условие | Effective slice |
 |-------|---------|-----------------|

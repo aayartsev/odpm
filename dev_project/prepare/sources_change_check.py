@@ -23,7 +23,7 @@ def sources_change_check_eligible(ctx: PrepareContext) -> bool:
     """True for scenario ci + sources-only / image-ensure prepare, unless forced full."""
     if force_full_sources_requested():
         return False
-    if not ctx.host_ctx.policy.is_ci():
+    if not ctx.host_ctx.policy.builds_image():
         return False
     args = ctx.args
     stop_after = getattr(args, "stop_after", None)

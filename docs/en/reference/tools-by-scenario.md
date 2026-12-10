@@ -24,4 +24,6 @@ A single odpm utility provides a **set of commands**; in different scenarios (`O
 | Publish `--image-push` / env `ODPM_CI_IMAGE_PUSH` | **no** | **no** | **yes** |
 | Prepare without git `--no-git-update` | yes | yes | yes |
 
+The `cluster` scenario matches the "Image build" column for commands: the same allowed-command list and layer chain, but the image is built without passwords and started by a pod in a cluster — see [cluster scenario](../scenarios/cluster.md).
+
 Full parameter list: [command line](cli.md). For `kaniko` see [ci scenario](../scenarios/ci.md) and [ADR-016](https://github.com/aayartsev/odpm/blob/4.7.0-dev/docs/contributing/adr-016-ci-image-build-backends.md).

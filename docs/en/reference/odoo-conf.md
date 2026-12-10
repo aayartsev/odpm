@@ -52,7 +52,8 @@ Manifest `odoo_conf.options` uses a scenario-aware policy:
 | Layer | Keys | Forbidden in |
 |-------|------|----------------|
 | **Global** | `addons_path`, `data_dir`, `admin_passwd`, `http_port` | every scenario |
-| **Scenario** | `db_host`, `db_port`, `db_user`, `db_password` | `developer` and `server`; **allowed** in the effective `ci` slice |
+| **Scenario** | `db_host`, `db_port`, `db_user`, `db_password` | `developer`, `server`, and `cluster`; **allowed** in the effective `ci` slice |
+| **Cluster** | `list_db`, `dbfilter`, `db_system` | in `scenarios.cluster` and in the pod `conf.d` (ADR-031) |
 
 `odpm manifest validate` / `load_manifest` list the **full** frozen key set for the current scenario on violation. There is no separate override block and no `external` flag: any `db_*` in effective `ci` options is the derived runtime signal.
 
@@ -69,3 +70,20 @@ After changes affecting paths or addon composition: `odpm --skip-start` and rest
 ## Image build scenario (`ci`)
 
 The same configuration logic is **baked into the image** on `odpm image app ensure` / `odpm build`: the `options` section (disk → manifest merge, including `db_*` with expanded secrets) lands in the image runtime config via `generate_odoo_conf_docker_data` in the build context, without the `template.odoo_conf` prepare step.
+
+## Cluster scenario (`cluster`)
+
+No passwords go into a `cluster` image: `db_*` are empty (the pod takes the connection from `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD`) and `admin_passwd` is not written. Build values:
+
+| Option | Value | Can be overridden |
+|--------|-------|-------------------|
+| `db_host`, `db_port`, `db_user`, `db_password` | empty | no |
+| `dbfilter` | empty | no |
+| `list_db` | `False` | no |
+| `http_interface` | `0.0.0.0` | yes |
+| `proxy_mode` | `True` | yes |
+| `db_maxconn` | `8` | yes |
+| `logfile` | empty (log to stdout) | yes |
+| `test_enable` | `False` | yes |
+
+Override them in `scenarios.cluster.odoo_conf.options` of the manifest or with pod `conf.d` files. At pod start odpm writes the effective file to `ODPM_RUNTIME_DIR` (default `/tmp/odpm/odoo.conf`) and, on Odoo 20+, sets `db_system` to the client database. Details: [cluster scenario](../scenarios/cluster.md).

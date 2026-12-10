@@ -136,7 +136,7 @@ class BootstrapHandle:
             self.project_settings.python_version,
             fragments,
         ):
-            if self.policy.is_ci():
+            if self.policy.builds_image():
                 logger.error(message)
                 raise PipelineError(message, exit_code=1)
             logger.warning(message)

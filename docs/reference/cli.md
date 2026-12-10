@@ -74,7 +74,7 @@ odpm prepare --secrets-file ~/new-secrets.json
 | `--git-worktree` | Материализовать remote git как bare-зеркало + worktree на тенант под `ODOO_PROJECTS_DIR` (то же, что `ODPM_GIT_WORKTREE=1`; ADR-028) |
 | `odpm image <слой> ensure` | Обеспечить слой CI-образа: `base`, `platform`, `venv`, `deps`, `app`, `lint` (ADR-027); **сначала** узкая подготовка (исходники + секреты + Dockerfile/dockerignore), **затем** сборка слоя — сцепка намеренная, без режима «только сборка» |
 | `odpm image … --from REF` | Явный родитель для `deps` / `app` (иначе venv или deps) |
-| `odpm build` | Ярлык цепочки слоёв для сценария **`ci`**: base → platform → venv → deps? → app (иначе ошибка) |
+| `odpm build` | Ярлык цепочки слоёв для сценариев **`ci`** и **`cluster`**: base → platform → venv → deps? → app (иначе ошибка) |
 | `--image-tag МЕТКА` | Имя и тег финального образа для `build` / `image app ensure` |
 | `--image-builder {docker,kaniko}` | Бэкенд сборки CI-образа (по умолчанию `docker`) |
 | `--image-push` | После сборки опубликовать образ (alias publish-тега после kaniko — через `crane copy`) |
@@ -82,6 +82,8 @@ odpm prepare --secrets-file ~/new-secrets.json
 | `-V`, `--version` | Показать версию odpm |
 
 Поток CI: `prepare --stop-after sources` → `plan` (hit/miss слоёв) → `image … ensure` или `build`. Семейства тегов registry: **dev** (профиль `full`) и **runtime** (профиль `medium`) через `ODPM_BASE_IMAGE_PROFILE`. Сценарий `ci` и профиль base `ci` **не** переименовываются. Подробнее: [сценарий ci](../scenarios/ci.md), [ADR-027](https://github.com/aayartsev/odpm/blob/4.8.0-dev/docs/contributing/adr-027-layered-ci-images.md).
+
+Сценарий `cluster` использует те же команды и тот же список разрешённых команд, что `ci`; образ по умолчанию называется `…-cluster:latest` и не содержит паролей — см. [сценарий cluster](../scenarios/cluster.md).
 
 Устаревшие синонимы: `--skip-start` → `odpm prepare`; `--build-image` → `odpm build` (слоистая цепочка).
 

@@ -1,7 +1,8 @@
 """Manifest odoo.conf option policy (stdlib-only).
 
 ADR-022: global frozen keys apply in every scenario; ``db_*`` keys are
-forbidden except in the effective ``ci`` slice.
+forbidden except in the effective ``ci`` slice. ADR-031: ``cluster`` also
+freezes ``list_db`` and ``dbfilter``.
 """
 
 from __future__ import annotations
@@ -11,34 +12,18 @@ from typing import Any
 
 from .. import constants
 from ..errors import ConfigError
+from ..odoo_conf_keys import (  # noqa: F401  # re-exported for manifest callers
+    ODOO_CONF_CLUSTER_FROZEN_KEYS,
+    ODOO_CONF_GLOBAL_FROZEN_KEYS,
+    ODOO_CONF_SCENARIO_FROZEN_KEYS,
+    frozen_keys_for_scenario,
+)
 from ..translations import _
-
-ODOO_CONF_GLOBAL_FROZEN_KEYS = frozenset({
-    "addons_path",
-    "data_dir",
-    "admin_passwd",
-    "http_port",
-})
-
-ODOO_CONF_SCENARIO_FROZEN_KEYS = frozenset({
-    "db_host",
-    "db_port",
-    "db_user",
-    "db_password",
-})
 
 # Deprecated alias for docs / migration (union of global + scenario frozen).
 ODOO_CONF_RESERVED_OPTION_KEYS = (
     ODOO_CONF_GLOBAL_FROZEN_KEYS | ODOO_CONF_SCENARIO_FROZEN_KEYS
 )
-
-
-def frozen_keys_for_scenario(scenario: str) -> frozenset[str]:
-    """Return keys that must not appear in ``odoo_conf.options`` for *scenario*."""
-    name = (scenario or "").strip() or constants.DEFAULT_ODPM_SCENARIO
-    if name == constants.CI_SCENARIO:
-        return ODOO_CONF_GLOBAL_FROZEN_KEYS
-    return ODOO_CONF_GLOBAL_FROZEN_KEYS | ODOO_CONF_SCENARIO_FROZEN_KEYS
 
 
 def manifest_ci_db_override(effective_odoo_conf: Mapping[str, Any] | None) -> bool:

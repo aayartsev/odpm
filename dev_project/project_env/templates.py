@@ -90,21 +90,28 @@ class ProjectTemplates:
         )
         with open(config_file_template_path) as reader:
             content = reader.read()
+        cluster = host_ctx.policy.is_cluster()
         postgres_host = host_ctx.user_env.postgres_service_name
-        for replace_phrase in {
-            constants.DO_NOT_CHANGE_PARAM: _('Do not change this param, it is generating automatically'),
-            constants.ADMIN_PASSWD_MESSAGE: _('Do not change, it will get from "db_manager_password" param from config.json file'),
-            constants.MESSAGE_MARKER: _('If you want drop this file to default values, just delete it'),
+        db_values = {
             constants.POSTGRES_ODOO_USER_MARKER: constants.POSTGRES_ODOO_USER,
             constants.POSTGRES_ODOO_PASS_MARKER: constants.POSTGRES_ODOO_PASS,
             constants.POSTGRES_ODOO_HOST_MARKER: postgres_host,
             constants.POSTGRES_ODOO_PORT_MARKER: str(constants.POSTGRES_ODOO_PORT),
+        }
+        if cluster:
+            db_values = dict.fromkeys(db_values, "")
+        for replace_phrase in {
+            constants.DO_NOT_CHANGE_PARAM: _('Do not change this param, it is generating automatically'),
+            constants.ADMIN_PASSWD_MESSAGE: _('Do not change, it will get from "db_manager_password" param from config.json file'),
+            constants.MESSAGE_MARKER: _('If you want drop this file to default values, just delete it'),
+            **db_values,
             constants.ODOO_PORT_MARKER: str(constants.ODOO_DOCKER_PORT),
         }.items():
             content = content.replace(replace_phrase[0], replace_phrase[1])
         if odoo_conf_on_disk_needs_regeneration(
             host_ctx.docker_layout.path_odoo_conf,
-            expected_db_host=postgres_host,
+            expected_db_host=None if cluster else postgres_host,
+            expect_empty_db_options=cluster,
         ) or self.env.bootstrap.pd_manager.check_project_odoo_config_template(
             config_file_template_path
         ):

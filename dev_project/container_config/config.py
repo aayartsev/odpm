@@ -36,7 +36,7 @@ def _normalize_legacy_container_config(raw: dict) -> dict:
         data["run_mode"] = constants.RUN_MODE_ODOO
 
     if not data.get("venv_mode"):
-        if data.get("odpm_scenario") == constants.CI_SCENARIO:
+        if data.get("odpm_scenario") in constants.IMAGE_SCENARIOS:
             data["venv_mode"] = constants.VENV_MODE_BAKED
         else:
             data["venv_mode"] = constants.VENV_MODE_FRESH
@@ -176,7 +176,7 @@ class ContainerConfig:
             getattr(config.arguments, "u", None),
             config.user_settings.update_modules,
         )
-        return cls(
+        built = cls(
             schema_version=CONTAINER_CONFIG_SCHEMA_VERSION,
             docker_odoo_dir=config.docker_layout.docker_odoo_dir,
             odoo_config_data=config.docker_layout.odoo_config_data,
@@ -205,6 +205,19 @@ class ContainerConfig:
             debugger=debugger,
             database=database,
         )
+        if config.policy.is_cluster():
+            built.strip_baked_secrets()
+        return built
+
+    def strip_baked_secrets(self) -> None:
+        """Cluster image carries no passwords; the pod passes them via env or files."""
+        self.db_manager_password = ""
+        self.db_creation_data.db_default_admin_password = ""
+        options = self.odoo_config_data.get("options")
+        if isinstance(options, dict):
+            cleaned = {**options, "db_password": ""}
+            cleaned.pop("admin_passwd", None)
+            self.odoo_config_data = {**self.odoo_config_data, "options": cleaned}
 
     @staticmethod
     def _debugger_settings_from_host(config: Any) -> DebuggerSettings | None:

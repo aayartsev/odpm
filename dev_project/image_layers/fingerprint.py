@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .. import constants
 from .family import family_for_profile
 
 FINGERPRINT_SCHEMA_VERSION = 1
@@ -190,6 +191,10 @@ def compute_app_fingerprint(
         "secrets_baked": bool(secrets_baked),
         "developing_git_sha": developing_git_sha,
     }
+    policy = getattr(config, "policy", None)
+    if policy is not None and policy.is_cluster() is True:
+        # Cluster app layer has no passwords and its own CMD: never share the ci cache tag.
+        payload["scenario"] = constants.CLUSTER_SCENARIO
     return _sha8(json.dumps(payload, sort_keys=True, separators=(",", ":")))
 
 

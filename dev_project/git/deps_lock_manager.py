@@ -54,7 +54,7 @@ class DepsLockManager:
         self._apply_mode = False
         self._pinned_urls: set[str] = set()
         policy = getattr(bootstrap, "policy", None)
-        self._strict = bool(policy.is_ci()) if policy is not None else False
+        self._strict = bool(policy.builds_image()) if policy is not None else False
 
     @property
     def lock_source(self) -> LockSource:

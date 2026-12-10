@@ -23,6 +23,8 @@ Accepted (4.7).
 
 4. **`check_docker` split:** `check_docker_daemon()` vs `ensure_base_image()`; каждый уважает соответствующие skip-флаги.
 
+5. **Сценарий `cluster` (ADR-031)** собирает образ так же, как `ci`, и подчиняется тому же списку разрешённых команд (`constants.IMAGE_SCENARIOS`).
+
 ## Consequences
 
 - Daemonless prepare на Kaniko `direct` не требует Docker daemon / compose CLI probe.

@@ -1,12 +1,16 @@
 DEVELOPER_SCENARIO = "developer"
 SERVER_SCENARIO = "server"
 CI_SCENARIO = "ci"
+CLUSTER_SCENARIO = "cluster"
 ODPM_SCENARIOS = {
     1: DEVELOPER_SCENARIO,
     2: SERVER_SCENARIO,
     3: CI_SCENARIO,
+    4: CLUSTER_SCENARIO,
 }
 ODPM_SCENARIO_VALUES = frozenset(ODPM_SCENARIOS.values())
+# Scenarios that bake a self-contained image (ADR-027 layers, no host mounts).
+IMAGE_SCENARIOS = frozenset((CI_SCENARIO, CLUSTER_SCENARIO))
 DEFAULT_ODPM_SCENARIO = DEVELOPER_SCENARIO
 
 VENV_MODE_FRESH = "fresh"

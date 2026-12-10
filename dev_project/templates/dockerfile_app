@@ -16,3 +16,6 @@ ENV ODPM_CONFIG_PATH=/run/odpm/config.json
 #ENV ODPM_SECRETS_PATH=/run/odpm/secrets.json
 
 USER ${CONTAINER_USER}
+
+# Default command — set for the cluster scenario only:
+#CMD

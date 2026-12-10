@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -149,6 +150,19 @@ def _build_image(
         builder_name,
         tag,
     )
+
+
+_APP_CMD_MARKER = "#CMD\n"
+
+
+def cluster_cmd_line(host_ctx: HostProjectContext) -> str:
+    """Exec-form CMD for the cluster pod: odoo.conf path and -d are added at start."""
+    odoo_bin = (
+        f"{host_ctx.docker_layout.docker_odoo_dir}/"
+        f"{host_ctx.project_settings.platform_name}-bin"
+    )
+    argv = ["python3", "-m", constants.RUN_ODOO_ENTRYPOINT, "--", odoo_bin]
+    return "CMD " + json.dumps(argv) + "\n"
 
 
 def _copy_template(program_dir: str, name: str, dest: Path) -> None:
@@ -627,6 +641,10 @@ def ensure_app(
             f"runtime/secrets.json {constants.ODPM_SECRETS_CONTAINER_PATH}\n"
             f"ENV {constants.ODPM_SECRETS_PATH_ENV}="
             f"{constants.ODPM_SECRETS_CONTAINER_PATH}\n",
+        )
+    if host_ctx.policy.is_cluster():
+        text = text.replace(
+            _APP_CMD_MARKER, cluster_cmd_line(host_ctx)
         )
     dockerfile.write_text(text, encoding="utf-8")
     _copy_template(

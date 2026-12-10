@@ -75,6 +75,7 @@ class CiManifestDbOverrideMergeTests(unittest.TestCase):
                 encoding="utf-8",
             )
             config = MagicMock()
+            config.policy = ScenarioPolicy.from_scenario(constants.CI_SCENARIO)
             config.docker_layout = DockerLayoutState(
                 path_odoo_conf=str(conf_path),
                 docker_dirs_with_addons=["/home/odoo/extra-addons"],

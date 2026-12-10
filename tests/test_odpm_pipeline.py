@@ -487,6 +487,39 @@ class OdpmPipelineRunTests(unittest.TestCase):
         self.assertTrue(mock_logger.error.called)
         self.assertIn("odpm prepare", mock_logger.error.call_args[0][1])
 
+    @patch("dev_project.odpm_pipeline._logger")
+    @patch("dev_project.odpm_pipeline.sys.exit")
+    @patch("dev_project.odpm_pipeline.OdpmPipeline.prepare_project_files")
+    @patch("dev_project.odpm_pipeline.OdpmPipeline.setup")
+    def test_run_cluster_bare_odpm_rejected(
+        self, mock_setup, mock_prepare, mock_exit, mock_logger
+    ):
+        pipeline = OdpmPipeline(OdpmCliArgs(), "/opt/odpm")
+        config = MagicMock()
+        config.policy = ScenarioPolicy.from_scenario(constants.CLUSTER_SCENARIO)
+        _attach_pipeline_ports(pipeline, config)
+
+        pipeline.run()
+
+        mock_prepare.assert_not_called()
+        mock_exit.assert_called_once_with(1)
+        self.assertIn("cluster", mock_logger.error.call_args[0][1])
+
+    @patch("dev_project.odpm_pipeline.RuntimeCoordinator")
+    @patch("dev_project.odpm_pipeline.OdpmPipeline.prepare_project_files")
+    @patch("dev_project.odpm_pipeline.OdpmPipeline.setup")
+    def test_run_cluster_allows_build(
+        self, mock_setup, mock_prepare, mock_runtime_cls
+    ):
+        pipeline = OdpmPipeline(OdpmCliArgs(build_image=True), "/opt/odpm")
+        config = MagicMock()
+        config.policy = ScenarioPolicy.from_scenario(constants.CLUSTER_SCENARIO)
+        _attach_pipeline_ports(pipeline, config)
+
+        pipeline.run()
+
+        mock_prepare.assert_called_once()
+
     @patch("dev_project.odpm_pipeline.RuntimeCoordinator")
     @patch("dev_project.odpm_pipeline.OdpmPipeline.prepare_project_files")
     @patch("dev_project.odpm_pipeline.OdpmPipeline.setup")

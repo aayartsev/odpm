@@ -79,6 +79,7 @@ class EnsureOdooConfigDataForBakeTests(unittest.TestCase):
                 secrets={},
             )
             config.user_env = MagicMock(odpm_scenario=constants.CI_SCENARIO)
+            config.policy = ScenarioPolicy.from_scenario(constants.CI_SCENARIO)
             config._bootstrap = BootstrapState(manifest_view=view)
             config._docker = DockerLayoutState(
                 path_odoo_conf=str(conf_path),
@@ -163,6 +164,7 @@ class EnsureOdooConfigDataForBakeTests(unittest.TestCase):
                 secrets={},
             )
             config.user_env = MagicMock(odpm_scenario=constants.CI_SCENARIO)
+            config.policy = ScenarioPolicy.from_scenario(constants.CI_SCENARIO)
             config._bootstrap = BootstrapState(manifest_view=view)
             config._docker = DockerLayoutState(
                 path_odoo_conf=str(conf_path),

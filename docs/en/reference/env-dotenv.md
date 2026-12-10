@@ -52,7 +52,7 @@ ODOO_PLATFORM_DIR=/work/client/odoo/19.0
 | `ODPM_DEBUGGER_CONNECT_HOST` | IDE host for `pydevd_connect` (where the container connects to the Debug Server) | `host.docker.internal` |
 | `ODPM_DEBUGGER_SUSPEND` | `1` / `y` — Odoo waits for the IDE after `settrace` (`pydevd_connect`) | `0` |
 | `GEVENT_PORT` | gevent websocket port | `8072` |
-| `ODPM_SCENARIO` | `developer`, `server`, or `ci` | `developer` |
+| `ODPM_SCENARIO` | `developer`, `server`, `ci`, or `cluster` (password-free image for a cluster — see [cluster scenario](../scenarios/cluster.md), which also lists the pod variables `PG*`, `ODPM_PG_WAIT_TIMEOUT`, and others) | `developer` |
 | `ODPM_CI_IMAGE_BUILDER` | `--build-image` backend: `docker` or `kaniko` (weaker than CLI `--image-builder`; read from layered `.env`, ADR-017) | `docker` |
 | `ODPM_CI_IMAGE_PUSH` | `1` / `true` / `yes` — push after `--build-image` (same as `--image-push`) | off |
 | `ODPM_IMAGE_FORCE_REBUILD` | `1` / `true` / `yes` — force rebuild of the **current** `image … ensure` layer only (not parents) | off |

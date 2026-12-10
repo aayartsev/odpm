@@ -16,9 +16,10 @@ BaseImageProfile = Literal["full", "medium", "ci"]
 BASE_IMAGE_PROFILE_VALUES: frozenset[str] = frozenset({"full", "medium", "ci"})
 
 _PROFILE_BY_SCENARIO: dict[str, BaseImageProfile] = {
-    "developer": "full",
-    "server": "medium",
-    "ci": "ci",
+    constants.DEVELOPER_SCENARIO: "full",
+    constants.SERVER_SCENARIO: "medium",
+    constants.CI_SCENARIO: "ci",
+    constants.CLUSTER_SCENARIO: "ci",
 }
 
 
