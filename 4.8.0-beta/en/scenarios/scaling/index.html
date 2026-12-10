@@ -1037,6 +1037,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../team-coordinator/" class="md-nav__link">
         
   
@@ -2154,8 +2182,14 @@
 <td><code>ci</code></td>
 <td>Image with baked sources and Python environment</td>
 </tr>
+<tr>
+<td>Cluster platform</td>
+<td><code>cluster</code></td>
+<td>The same image without passwords: one shared Odoo for all client databases (<code>shared</code>) or a pod per client (<code>single</code>), the database is created by the platform (<a href="../cluster/">cluster scenario</a>)</td>
+</tr>
 </tbody>
 </table>
+<p>The main way to scale in a cluster is the <strong>shared instance</strong> (<code>ODPM_INSTANCE_MODE=shared</code>): several identical pods serve every client database of the project and pick the database by the site address, while a separate preparation job creates and updates databases. A pod per client (<code>single</code>) remains for clients that need separate isolation. Details: <a href="../cluster/#modes">cluster scenario modes</a>.</p>
 <p>The <strong><code>odpm plan</code></strong> command helps agree before changes: everyone sees the same preparation steps and differences in generated files.</p>
 <h2 id="three-scenarios-one-project-composition">Three scenarios — one project composition<a class="headerlink" href="#three-scenarios-one-project-composition" title="Permanent link">&para;</a></h2>
 <p>What changes is <strong>packaging</strong>, not the list of repositories and pinned revisions:</p>

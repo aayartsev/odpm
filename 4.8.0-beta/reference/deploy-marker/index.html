@@ -1028,6 +1028,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../scenarios/cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../scenarios/team-coordinator/" class="md-nav__link">
         
   
@@ -2037,6 +2065,7 @@ odpm<span class="w"> </span>modules<span class="w"> </span>record-applied
 </tbody>
 </table>
 <p>Форматы <code>--format</code>: <strong><code>text</code></strong> (по умолчанию), <strong><code>shell</code></strong> (<code>export ODPM_INIT_MODULES=…</code> / <code>ODPM_UPDATE_MODULES=…</code>), <strong><code>json</code></strong>. Списки идут в <strong>stdout</strong>; логи — в stderr/logger, чтобы <code>eval "$(…)"</code> оставался чистым.</p>
+<p>Те же переменные <code>ODPM_INIT_MODULES</code> и <code>ODPM_UPDATE_MODULES</code> понимает задача подготовки базы сценария <code>cluster</code> (<code>ODPM_RUN_MODE=bootstrap_only</code>), поэтому вывод <code>--format shell</code> можно передать ей как есть (<a href="../../scenarios/cluster/#модули-задача-подготовки">сценарий cluster</a>).</p>
 <h2 id="baseline">Baseline<a class="headerlink" href="#baseline" title="Permanent link">&para;</a></h2>
 <p>Приоритет, если <code>--diff-base</code> не указан:</p>
 <ol>

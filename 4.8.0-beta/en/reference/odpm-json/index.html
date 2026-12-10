@@ -1034,6 +1034,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../scenarios/cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../scenarios/team-coordinator/" class="md-nav__link">
         
   
@@ -2464,7 +2492,7 @@
 <tr>
 <td>Scenario</td>
 <td><code>db_host</code>, <code>db_port</code>, <code>db_user</code>, <code>db_password</code></td>
-<td>forbidden in <code>developer</code> / <code>server</code>; <strong>allowed</strong> in effective <code>ci</code></td>
+<td>forbidden in <code>developer</code> / <code>server</code> / <code>cluster</code>; <strong>allowed</strong> in effective <code>ci</code></td>
 </tr>
 </tbody>
 </table>
@@ -2522,7 +2550,7 @@
 </code></pre></div>
 <p>In <strong><code>ci</code></strong> the host mount is disabled — <code>required</code> checks are skipped; an overlay may set <code>"secrets": { "required": false }</code>. See <a href="../../operations/secrets/">secrets.md</a>.</p>
 <h2 id="scenarios-block-per-odpm_scenario-overlays-47"><code>scenarios</code> block (per <code>ODPM_SCENARIO</code> overlays, 4.7)<a class="headerlink" href="#scenarios-block-per-odpm_scenario-overlays-47" title="Permanent link">&para;</a></h2>
-<p>Optional <strong>manifest v2</strong> object to override <code>odoo_conf</code>, <code>services</code>, <code>service_patches</code>, <code>service_sources</code>, <code>requirements</code>, <code>dependencies</code>, <code>hooks</code>, and <code>secrets</code> <strong>per scenario</strong> from project <code>.env</code> (<code>ODPM_SCENARIO</code>: <code>developer</code>, <code>server</code>, <code>ci</code>). One <code>odpm.json</code> in git — different effective settings on laptop, server, and CI without <code>${VAR}</code> workarounds.</p>
+<p>Optional <strong>manifest v2</strong> object to override <code>odoo_conf</code>, <code>services</code>, <code>service_patches</code>, <code>service_sources</code>, <code>requirements</code>, <code>dependencies</code>, <code>hooks</code>, and <code>secrets</code> <strong>per scenario</strong> from project <code>.env</code> (<code>ODPM_SCENARIO</code>: <code>developer</code>, <code>server</code>, <code>ci</code>, <code>cluster</code>). One <code>odpm.json</code> in git — different effective settings on laptop, server, and CI without <code>${VAR}</code> workarounds. <code>scenarios.cluster.odoo_conf</code> rejects <code>db_*</code>, <code>list_db</code>, <code>dbfilter</code>, and <code>db_system</code>; root-level <code>list_db</code> / <code>dbfilter</code> are allowed, the <code>cluster</code> build replaces them anyway (<a href="../../scenarios/cluster/">cluster scenario</a>).</p>
 <table>
 <thead>
 <tr>

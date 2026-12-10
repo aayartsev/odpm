@@ -1028,6 +1028,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../scenarios/cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../scenarios/team-coordinator/" class="md-nav__link">
         
   
@@ -2037,6 +2065,7 @@ odpm<span class="w"> </span>modules<span class="w"> </span>record-applied
 </tbody>
 </table>
 <p><code>--format</code> values: <strong><code>text</code></strong> (default), <strong><code>shell</code></strong> (<code>export ODPM_INIT_MODULES=…</code> / <code>ODPM_UPDATE_MODULES=…</code>), <strong><code>json</code></strong>. Lists go to <strong>stdout</strong>; logs use stderr/logger so <code>eval "$(…)"</code> stays clean.</p>
+<p>The <code>cluster</code> database preparation job (<code>ODPM_RUN_MODE=bootstrap_only</code>) reads the same <code>ODPM_INIT_MODULES</code> and <code>ODPM_UPDATE_MODULES</code> variables, so the <code>--format shell</code> output can be passed to it as is (<a href="../../scenarios/cluster/#modules-the-preparation-job">cluster scenario</a>).</p>
 <h2 id="baseline">Baseline<a class="headerlink" href="#baseline" title="Permanent link">&para;</a></h2>
 <p>Priority when <code>--diff-base</code> is omitted:</p>
 <ol>

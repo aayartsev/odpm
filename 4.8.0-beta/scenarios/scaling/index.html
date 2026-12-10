@@ -1037,6 +1037,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../team-coordinator/" class="md-nav__link">
         
   
@@ -2151,8 +2179,14 @@
 <td><code>ci</code></td>
 <td>Образ с встроенными исходниками и окружением Python</td>
 </tr>
+<tr>
+<td>Платформа в кластере</td>
+<td><code>cluster</code></td>
+<td>Такой же образ, но без паролей: общий экземпляр Odoo на все базы клиентов (<code>shared</code>) или под на клиента (<code>single</code>), база создаётся платформой (<a href="../cluster/">сценарий cluster</a>)</td>
+</tr>
 </tbody>
 </table>
+<p>Основной способ масштабирования в кластере — <strong>общий экземпляр</strong> (<code>ODPM_INSTANCE_MODE=shared</code>): несколько одинаковых подов обслуживают все базы клиентов проекта и выбирают базу по адресу сайта, а базы создаёт и обновляет отдельная задача подготовки. Под на клиента (<code>single</code>) остаётся для клиентов, которым нужна отдельная изоляция. Подробно — <a href="../cluster/#режимы">режимы сценария cluster</a>.</p>
 <p>Команда <strong><code>odpm plan</code></strong> помогает договориться до изменений: все видят один и тот же план шагов подготовки и отличия в генерируемых файлах.</p>
 <h2 id="_5">Три сценария — один состав проекта<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <p>Меняется <strong>упаковка</strong>, а не список репозиториев и зафиксированных ревизий:</p>

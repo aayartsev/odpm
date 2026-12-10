@@ -1034,6 +1034,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../scenarios/cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../scenarios/team-coordinator/" class="md-nav__link">
         
   
@@ -1587,6 +1615,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#cluster-scenario-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cluster scenario (cluster)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2120,6 +2159,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#cluster-scenario-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cluster scenario (cluster)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2200,7 +2250,12 @@ odoo.conf on disk                     ← local defaults
 <tr>
 <td><strong>Scenario</strong></td>
 <td><code>db_host</code>, <code>db_port</code>, <code>db_user</code>, <code>db_password</code></td>
-<td><code>developer</code> and <code>server</code>; <strong>allowed</strong> in the effective <code>ci</code> slice</td>
+<td><code>developer</code>, <code>server</code>, and <code>cluster</code>; <strong>allowed</strong> in the effective <code>ci</code> slice</td>
+</tr>
+<tr>
+<td><strong>Cluster</strong></td>
+<td><code>list_db</code>, <code>dbfilter</code>, <code>db_system</code></td>
+<td>in <code>scenarios.cluster</code> and in the pod <code>conf.d</code> (ADR-031)</td>
 </tr>
 </tbody>
 </table>
@@ -2212,6 +2267,60 @@ odoo.conf on disk                     ← local defaults
 <p>After changes affecting paths or addon composition: <code>odpm --skip-start</code> and restart containers.</p>
 <h2 id="image-build-scenario-ci">Image build scenario (<code>ci</code>)<a class="headerlink" href="#image-build-scenario-ci" title="Permanent link">&para;</a></h2>
 <p>The same configuration logic is <strong>baked into the image</strong> on <code>odpm image app ensure</code> / <code>odpm build</code>: the <code>options</code> section (disk → manifest merge, including <code>db_*</code> with expanded secrets) lands in the image runtime config via <code>generate_odoo_conf_docker_data</code> in the build context, without the <code>template.odoo_conf</code> prepare step.</p>
+<h2 id="cluster-scenario-cluster">Cluster scenario (<code>cluster</code>)<a class="headerlink" href="#cluster-scenario-cluster" title="Permanent link">&para;</a></h2>
+<p>No passwords go into a <code>cluster</code> image: <code>db_*</code> are empty (the pod takes the connection from <code>PGHOST</code> / <code>PGPORT</code> / <code>PGUSER</code> / <code>PGPASSWORD</code>) and <code>admin_passwd</code> is not written. Build values:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Can be overridden</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>db_host</code>, <code>db_port</code>, <code>db_user</code>, <code>db_password</code></td>
+<td>empty</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>dbfilter</code></td>
+<td>empty</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>list_db</code></td>
+<td><code>False</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>http_interface</code></td>
+<td><code>0.0.0.0</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>proxy_mode</code></td>
+<td><code>True</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>db_maxconn</code></td>
+<td><code>8</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>logfile</code></td>
+<td>empty (log to stdout)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>test_enable</code></td>
+<td><code>False</code></td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>Override them in <code>scenarios.cluster.odoo_conf.options</code> of the manifest or with pod <code>conf.d</code> files. At pod start odpm writes the effective file to <code>ODPM_RUNTIME_DIR</code> (default <code>/tmp/odpm/odoo.conf</code>) and, on Odoo 20+, sets <code>db_system</code> to the client database. Details: <a href="../../scenarios/cluster/">cluster scenario</a>.</p>
 
 
 

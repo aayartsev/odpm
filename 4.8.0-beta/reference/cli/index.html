@@ -1034,6 +1034,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../scenarios/cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../scenarios/team-coordinator/" class="md-nav__link">
         
   
@@ -2447,7 +2475,7 @@ odpm<span class="w"> </span>prepare<span class="w"> </span>--secrets-file<span c
 </tr>
 <tr>
 <td><code>odpm build</code></td>
-<td>Ярлык цепочки слоёв для сценария <strong><code>ci</code></strong>: base → platform → venv → deps? → app (иначе ошибка)</td>
+<td>Ярлык цепочки слоёв для сценариев <strong><code>ci</code></strong> и <strong><code>cluster</code></strong>: base → platform → venv → deps? → app (иначе ошибка)</td>
 </tr>
 <tr>
 <td><code>--image-tag МЕТКА</code></td>
@@ -2472,6 +2500,7 @@ odpm<span class="w"> </span>prepare<span class="w"> </span>--secrets-file<span c
 </tbody>
 </table>
 <p>Поток CI: <code>prepare --stop-after sources</code> → <code>plan</code> (hit/miss слоёв) → <code>image … ensure</code> или <code>build</code>. Семейства тегов registry: <strong>dev</strong> (профиль <code>full</code>) и <strong>runtime</strong> (профиль <code>medium</code>) через <code>ODPM_BASE_IMAGE_PROFILE</code>. Сценарий <code>ci</code> и профиль base <code>ci</code> <strong>не</strong> переименовываются. Подробнее: <a href="../../scenarios/ci/">сценарий ci</a>, <a href="https://github.com/aayartsev/odpm/blob/4.8.0-dev/docs/contributing/adr-027-layered-ci-images.md">ADR-027</a>.</p>
+<p>Сценарий <code>cluster</code> использует те же команды и тот же список разрешённых команд, что <code>ci</code>; образ по умолчанию называется <code>…-cluster:latest</code> и не содержит паролей — см. <a href="../../scenarios/cluster/">сценарий cluster</a>.</p>
 <p>Устаревшие синонимы: <code>--skip-start</code> → <code>odpm prepare</code>; <code>--build-image</code> → <code>odpm build</code> (слоистая цепочка).</p>
 <h2 id="_5">План изменений (пробный прогон)<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <p>Показывает, какие шаги подготовки выполнились бы, <strong>без</strong> изменения git, записи файлов и <code>docker compose up</code>. В таблице шаги сгруппированы заголовками (git/исходники, зависимости, карта папок, шаблоны, секреты, сборка образа, запуск и т.д.) — только подписи; id шагов те же. Отдельно видны клон проекта разработки, платформы и зависимостей; карта папок монтирует разрешённые deps (проверка локального клона) без обхода OCA. Если стек будет подниматься, в группе запуска видны <strong><code>runtime.ensure_base</code></strong> (базовый образ) и <strong><code>compose.up</code></strong>; при <code>--skip-start</code> / только подготовке их нет. Контракт движка запуска: <a href="https://github.com/aayartsev/odpm/blob/4.8.0-dev/docs/contributing/adr-029-runtime-backend.md">ADR-029</a>.</p>

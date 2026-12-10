@@ -1034,6 +1034,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../scenarios/cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../scenarios/team-coordinator/" class="md-nav__link">
         
   
@@ -1587,6 +1615,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Сценарий кластера (cluster)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2120,6 +2159,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Сценарий кластера (cluster)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2197,7 +2247,12 @@ odoo.conf на диске                    ← локальные значен
 <tr>
 <td><strong>Scenario</strong></td>
 <td><code>db_host</code>, <code>db_port</code>, <code>db_user</code>, <code>db_password</code></td>
-<td>в <code>developer</code> и <code>server</code>; <strong>разрешены</strong> в effective slice <code>ci</code></td>
+<td>в <code>developer</code>, <code>server</code> и <code>cluster</code>; <strong>разрешены</strong> в effective slice <code>ci</code></td>
+</tr>
+<tr>
+<td><strong>Cluster</strong></td>
+<td><code>list_db</code>, <code>dbfilter</code>, <code>db_system</code></td>
+<td>в <code>scenarios.cluster</code> и в <code>conf.d</code> пода (ADR-031)</td>
 </tr>
 </tbody>
 </table>
@@ -2209,6 +2264,60 @@ odoo.conf на диске                    ← локальные значен
 <p>После правок, влияющих на пути или состав дополнений: <code>odpm --skip-start</code> и перезапуск контейнеров.</p>
 <h2 id="ci">Сценарий сборки образа (<code>ci</code>)<a class="headerlink" href="#ci" title="Permanent link">&para;</a></h2>
 <p>Та же логика конфигурации <strong>встраивается в образ</strong> при <code>odpm image app ensure</code> / <code>odpm build</code>: секция <code>options</code> (слияние диск → манифест, в т.ч. <code>db_*</code> с раскрытыми секретами) попадает в runtime-конфиг образа через <code>generate_odoo_conf_docker_data</code> в контексте сборки, без шага <code>template.odoo_conf</code>.</p>
+<h2 id="cluster">Сценарий кластера (<code>cluster</code>)<a class="headerlink" href="#cluster" title="Permanent link">&para;</a></h2>
+<p>В образ <code>cluster</code> пароли не попадают: <code>db_*</code> пустые (под берёт подключение из <code>PGHOST</code> / <code>PGPORT</code> / <code>PGUSER</code> / <code>PGPASSWORD</code>), <code>admin_passwd</code> не записывается. Значения сборки:</p>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Значение</th>
+<th>Можно переопределить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>db_host</code>, <code>db_port</code>, <code>db_user</code>, <code>db_password</code></td>
+<td>пусто</td>
+<td>нет</td>
+</tr>
+<tr>
+<td><code>dbfilter</code></td>
+<td>пусто</td>
+<td>нет</td>
+</tr>
+<tr>
+<td><code>list_db</code></td>
+<td><code>False</code></td>
+<td>нет</td>
+</tr>
+<tr>
+<td><code>http_interface</code></td>
+<td><code>0.0.0.0</code></td>
+<td>да</td>
+</tr>
+<tr>
+<td><code>proxy_mode</code></td>
+<td><code>True</code></td>
+<td>да</td>
+</tr>
+<tr>
+<td><code>db_maxconn</code></td>
+<td><code>8</code></td>
+<td>да</td>
+</tr>
+<tr>
+<td><code>logfile</code></td>
+<td>пусто (журнал в stdout)</td>
+<td>да</td>
+</tr>
+<tr>
+<td><code>test_enable</code></td>
+<td><code>False</code></td>
+<td>да</td>
+</tr>
+</tbody>
+</table>
+<p>Переопределять — в <code>scenarios.cluster.odoo_conf.options</code> манифеста или файлами <code>conf.d</code> пода. При старте пода odpm пишет итоговый файл в <code>ODPM_RUNTIME_DIR</code> (по умолчанию <code>/tmp/odpm/odoo.conf</code>) и на Odoo 20+ задаёт <code>db_system</code> равным базе клиента. Подробнее: <a href="../../scenarios/cluster/">сценарий cluster</a>.</p>
 
 
 

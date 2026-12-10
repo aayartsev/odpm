@@ -1034,6 +1034,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../scenarios/cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../scenarios/team-coordinator/" class="md-nav__link">
         
   
@@ -2300,7 +2328,7 @@
 <tr>
 <td>Scenario</td>
 <td><code>db_host</code>, <code>db_port</code>, <code>db_user</code>, <code>db_password</code></td>
-<td>запрещены в <code>developer</code> / <code>server</code>; <strong>разрешены</strong> в effective <code>ci</code></td>
+<td>запрещены в <code>developer</code> / <code>server</code> / <code>cluster</code>; <strong>разрешены</strong> в effective <code>ci</code></td>
 </tr>
 </tbody>
 </table>
@@ -2358,7 +2386,7 @@
 </code></pre></div>
 <p>В сценарии <strong><code>ci</code></strong> host-mount отключён — проверка <code>required</code> не выполняется; overlay может задать <code>"secrets": { "required": false }</code>. Подробнее: <a href="../../operations/secrets/">secrets.md</a>.</p>
 <h2 id="scenarios-overlays-odpm_scenario-47">Блок <code>scenarios</code> (overlays по <code>ODPM_SCENARIO</code>, 4.7)<a class="headerlink" href="#scenarios-overlays-odpm_scenario-47" title="Permanent link">&para;</a></h2>
-<p>Необязательный объект в <strong>manifest v2</strong> для переопределения <code>odoo_conf</code>, <code>services</code>, <code>service_patches</code>, <code>service_sources</code>, <code>requirements</code>, <code>dependencies</code>, <code>hooks</code> и <code>secrets</code> <strong>по сценарию</strong> из project <code>.env</code> (<code>ODPM_SCENARIO</code>: <code>developer</code>, <code>server</code>, <code>ci</code>). Один <code>odpm.json</code> в git — разные effective-настройки на ноутбуке, сервере и CI без <code>${VAR}</code>-обходов.</p>
+<p>Необязательный объект в <strong>manifest v2</strong> для переопределения <code>odoo_conf</code>, <code>services</code>, <code>service_patches</code>, <code>service_sources</code>, <code>requirements</code>, <code>dependencies</code>, <code>hooks</code> и <code>secrets</code> <strong>по сценарию</strong> из project <code>.env</code> (<code>ODPM_SCENARIO</code>: <code>developer</code>, <code>server</code>, <code>ci</code>, <code>cluster</code>). Один <code>odpm.json</code> в git — разные effective-настройки на ноутбуке, сервере и CI без <code>${VAR}</code>-обходов. В <code>scenarios.cluster.odoo_conf</code> запрещены <code>db_*</code>, <code>list_db</code>, <code>dbfilter</code> и <code>db_system</code>; ключи <code>list_db</code> / <code>dbfilter</code> в корне манифеста допустимы — при сборке <code>cluster</code> они всё равно заменяются (<a href="../../scenarios/cluster/">сценарий cluster</a>).</p>
 <table>
 <thead>
 <tr>
