@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1017,6 +1017,34 @@
     
   
     ci
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cluster
   
 
     
@@ -2151,8 +2179,14 @@
 <td><code>ci</code></td>
 <td>Образ с встроенными исходниками и окружением Python</td>
 </tr>
+<tr>
+<td>Платформа в кластере</td>
+<td><code>cluster</code></td>
+<td>Такой же образ, но без паролей: общий экземпляр Odoo на все базы клиентов (<code>shared</code>) или под на клиента (<code>single</code>), база создаётся платформой (<a href="../cluster/">сценарий cluster</a>)</td>
+</tr>
 </tbody>
 </table>
+<p>Основной способ масштабирования в кластере — <strong>общий экземпляр</strong> (<code>ODPM_INSTANCE_MODE=shared</code>): несколько одинаковых подов обслуживают все базы клиентов проекта и выбирают базу по адресу сайта, а базы создаёт и обновляет отдельная задача подготовки. Под на клиента (<code>single</code>) остаётся для клиентов, которым нужна отдельная изоляция. Подробно — <a href="../cluster/#режимы">режимы сценария cluster</a>.</p>
 <p>Команда <strong><code>odpm plan</code></strong> помогает договориться до изменений: все видят один и тот же план шагов подготовки и отличия в генерируемых файлах.</p>
 <h2 id="_5">Три сценария — один состав проекта<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <p>Меняется <strong>упаковка</strong>, а не список репозиториев и зафиксированных ревизий:</p>
