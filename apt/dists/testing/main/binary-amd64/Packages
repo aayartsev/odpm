@@ -2,17 +2,17 @@ Package: odpm
 Version: 4.8.0~beta-1
 Architecture: all
 Maintainer: odpm maintainers <odpm-maintainers@noreply.github.com>
-Installed-Size: 1774
+Installed-Size: 1776
 Depends: python3-jsonschema, python3-packaging, python3-pluggy, python3-ruamel.yaml, python3-typing-extensions, python3:any (>= 3.10~), git
 Recommends: docker.io | moby-engine | docker-ce
 Homepage: https://github.com/aayartsev/odpm
 Priority: optional
 Section: python
 Filename: pool/main/o/odpm/odpm_4.8.0~beta-1_all.deb
-Size: 272464
-SHA256: 6284af4ced9e21851d82025ba201c00d61a0121c2edcc1e09b1c612135ad3d96
-SHA1: 30e9853f27fd7d5e6396be3a35c1a0a2aac1dcec
-MD5sum: 36785f9426df4b5e77c1bb54e9050d37
+Size: 272628
+SHA256: abd64156d0627e151ca2b46b59bf0fc84edd17ba749e55c39439edc5f0bb6f66
+SHA1: babf5ef789c15197214b5205e15c35f38eaaef7f
+MD5sum: aa6d785254bbdfb9c9b923013a5baa89
 Description: Odoo Developers Project Manager
  Declarative environment manager for Odoo development projects.
  Reads odpm.json from a project repository and prepares Docker-based
