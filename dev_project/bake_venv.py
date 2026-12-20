@@ -97,6 +97,11 @@ _UV_EXTRACT_FAILURE_MARKERS = (
 )
 
 
+_UV_CACHE_BUCKET_RE = re.compile(
+    r"^(archive|builds|git|sdists|simple|wheels)-v\d+$"
+)
+
+
 def _uv_cache_dir() -> str:
     override = os.environ.get("UV_CACHE_DIR", "").strip()
     if override:
@@ -112,7 +117,11 @@ def _clear_uv_download_cache() -> None:
     cache_root = _uv_cache_dir()
     if not os.path.isdir(cache_root):
         return
-    for name in ("archive-v0", "wheels-v0", "simple-v0", "git-v0", "sdists-v0"):
+    # uv bumps the numeric suffix when its cache layout changes (sdists-v11,
+    # wheels-v8, simple-v28, …), so match by prefix instead of fixed names.
+    for name in sorted(os.listdir(cache_root)):
+        if not _UV_CACHE_BUCKET_RE.match(name):
+            continue
         path = os.path.join(cache_root, name)
         if os.path.isdir(path):
             shutil.rmtree(path, ignore_errors=True)
@@ -544,6 +553,42 @@ def _run_install_subprocess(cmd: list[str], *, cwd: str) -> None:
         )
 
 
+def _ensure_venv_has_pip(venv_python: str) -> None:
+    """Make sure ``venv_python -m pip`` works; ``uv venv`` creates venvs without pip."""
+    probe = subprocess.run(
+        [venv_python, "-c", "import pip"],
+        check=False,
+        capture_output=True,
+    )
+    if probe.returncode == 0:
+        return
+    _logger.warning(
+        "venv has no pip; seeding via ensurepip: %s -m ensurepip --upgrade",
+        venv_python,
+    )
+    seeded = subprocess.run(
+        [venv_python, "-m", "ensurepip", "--upgrade"],
+        check=False,
+        capture_output=True,
+    )
+    if seeded.returncode == 0:
+        return
+    _logger.warning(
+        "ensurepip failed (exit %s); trying uv pip install pip", seeded.returncode
+    )
+    uv_seed = subprocess.run(
+        ["uv", "pip", "install", "--python", venv_python, "pip"],
+        check=False,
+        capture_output=True,
+    )
+    if uv_seed.returncode != 0:
+        raise VenvError(
+            f"Cannot seed pip into venv (ensurepip exit {seeded.returncode}, "
+            f"uv pip install pip exit {uv_seed.returncode})",
+            exit_code=uv_seed.returncode or seeded.returncode or 1,
+        )
+
+
 def _run_install_with_retries(cmd: list[str], *, cwd: str) -> None:
     """Retry pip/uv install on transient failures; pip once on uv extract errors."""
     last_error: VenvError | None = None
@@ -564,6 +609,7 @@ def _run_install_with_retries(cmd: list[str], *, cwd: str) -> None:
             )
             if use_uv and _is_uv_extract_failure(exc.output or ""):
                 pip_cmd = _uv_install_argv_to_pip(cmd)
+                _ensure_venv_has_pip(pip_cmd[0])
                 _logger.warning(
                     "uv extract failed; retrying with pip: %s",
                     " ".join(pip_cmd),

@@ -38,7 +38,7 @@ RUN apt-get update && apt-get -y -o Dpkg::Options::="--force-confdef" -o Dpkg::O
         git postgresql-client node-less npm ssh libev-dev libuv1-dev \
         && python3 -m pip install pre-commit
 
-RUN python3 -m pip install uv
+RUN python3 -m pip install 'uv>=0.5,<0.13'
 
 # Here we download and install wkhtmltox from its website, because from debian packages it has less functionality, and do not
 # render headers and footers

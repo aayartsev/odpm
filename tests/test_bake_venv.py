@@ -123,11 +123,12 @@ class PipRunnerTests(unittest.TestCase):
         self.assertEqual(mock_run.call_count, 3)
         self.assertEqual(mock_clear.call_count, 2)
 
+    @patch("dev_project.bake_venv._ensure_venv_has_pip")
     @patch("dev_project.bake_venv.time.sleep", return_value=None)
     @patch("dev_project.bake_venv._clear_uv_download_cache")
     @patch("dev_project.bake_venv._run_install_subprocess")
     def test_install_extract_failure_falls_back_to_pip(
-        self, mock_run, mock_clear, _mock_sleep
+        self, mock_run, mock_clear, _mock_sleep, mock_ensure_pip
     ):
         mock_run.side_effect = [
             VenvError(
@@ -151,6 +152,7 @@ class PipRunnerTests(unittest.TestCase):
         pip.install("pypdf2==1.26.0")
         self.assertEqual(mock_run.call_count, 2)
         mock_clear.assert_not_called()
+        mock_ensure_pip.assert_called_once_with("/home/odoo/.venv/bin/python3")
         pip_argv = mock_run.call_args_list[1].args[0]
         self.assertEqual(
             pip_argv,
@@ -165,11 +167,12 @@ class PipRunnerTests(unittest.TestCase):
             ],
         )
 
+    @patch("dev_project.bake_venv._ensure_venv_has_pip")
     @patch("dev_project.bake_venv.time.sleep", return_value=None)
     @patch("dev_project.bake_venv._clear_uv_download_cache")
     @patch("dev_project.bake_venv._run_install_subprocess")
     def test_install_requirements_extract_falls_back_to_pip(
-        self, mock_run, mock_clear, _mock_sleep
+        self, mock_run, mock_clear, _mock_sleep, mock_ensure_pip
     ):
         mock_run.side_effect = [
             VenvError(
@@ -187,6 +190,7 @@ class PipRunnerTests(unittest.TestCase):
         pip.install_requirements("/tmp/reqs.txt")
         self.assertEqual(mock_run.call_count, 2)
         mock_clear.assert_not_called()
+        mock_ensure_pip.assert_called_once_with("/venv/bin/python3")
         self.assertEqual(
             mock_run.call_args_list[1].args[0],
             [
@@ -218,6 +222,95 @@ class PipRunnerTests(unittest.TestCase):
         self.assertEqual(mock_run.call_count, 3)
         self.assertTrue(all(c.args[0][0] == "uv" for c in mock_run.call_args_list))
         self.assertEqual(mock_clear.call_count, 2)
+
+
+class EnsureVenvHasPipTests(unittest.TestCase):
+    @patch("dev_project.bake_venv.subprocess.run")
+    def test_pip_present_does_nothing(self, mock_run):
+        mock_run.return_value = MagicMock(returncode=0)
+        bake_venv._ensure_venv_has_pip("/venv/bin/python3")
+        mock_run.assert_called_once()
+        self.assertEqual(
+            mock_run.call_args.args[0], ["/venv/bin/python3", "-c", "import pip"]
+        )
+
+    @patch("dev_project.bake_venv.subprocess.run")
+    def test_missing_pip_seeded_by_ensurepip(self, mock_run):
+        mock_run.side_effect = [MagicMock(returncode=1), MagicMock(returncode=0)]
+        bake_venv._ensure_venv_has_pip("/venv/bin/python3")
+        self.assertEqual(
+            mock_run.call_args_list[1].args[0],
+            ["/venv/bin/python3", "-m", "ensurepip", "--upgrade"],
+        )
+        self.assertEqual(mock_run.call_count, 2)
+
+    @patch("dev_project.bake_venv.subprocess.run")
+    def test_ensurepip_failure_falls_back_to_uv_pip_install_pip(self, mock_run):
+        mock_run.side_effect = [
+            MagicMock(returncode=1),
+            MagicMock(returncode=1),
+            MagicMock(returncode=0),
+        ]
+        bake_venv._ensure_venv_has_pip("/venv/bin/python3")
+        self.assertEqual(
+            mock_run.call_args_list[2].args[0],
+            ["uv", "pip", "install", "--python", "/venv/bin/python3", "pip"],
+        )
+
+    @patch("dev_project.bake_venv.subprocess.run")
+    def test_all_seeding_paths_fail_raises(self, mock_run):
+        mock_run.return_value = MagicMock(returncode=3)
+        with self.assertRaises(VenvError):
+            bake_venv._ensure_venv_has_pip("/venv/bin/python3")
+
+    @patch("dev_project.bake_venv.time.sleep", return_value=None)
+    @patch("dev_project.bake_venv._run_install_subprocess")
+    @patch("dev_project.bake_venv.subprocess.run")
+    def test_extract_fallback_checks_pip_before_pip_install(
+        self, mock_sub, mock_install, _mock_sleep
+    ):
+        mock_sub.return_value = MagicMock(returncode=0)
+        mock_install.side_effect = [
+            VenvError("fail", exit_code=1, output="Invalid tar identity"),
+            None,
+        ]
+        pip = PipRunner(
+            base_cmd=["uv"],
+            pip_extra_args=["--python", "/venv/bin/python3"],
+            cwd="/home/odoo",
+        )
+        pip.install("pypdf2==1.26.0")
+        self.assertEqual(
+            mock_sub.call_args_list[0].args[0],
+            ["/venv/bin/python3", "-c", "import pip"],
+        )
+        self.assertEqual(mock_install.call_count, 2)
+
+
+class UvPinTemplateTests(unittest.TestCase):
+    """uv 0.13+ cannot extract sdists like PyPDF2==1.26.0; templates pin it."""
+
+    def test_image_templates_pin_uv_below_0_13(self):
+        templates = Path(bake_venv.__file__).parent / "templates"
+        checked = 0
+        for path in sorted(templates.glob("debian_1[23]_dockerfile*")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if "pip install" in line and " uv" in line.replace("'", " "):
+                    checked += 1
+                    with self.subTest(template=path.name):
+                        self.assertIn("'uv>=0.5,<0.13'", line)
+        self.assertGreaterEqual(checked, 8)
+
+
+class UvCacheClearTests(unittest.TestCase):
+    def test_clears_current_uv_cache_buckets_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("sdists-v11", "wheels-v8", "simple-v28", "builds-v0",
+                         "archive-v0", "git-v0", "interpreter-v4"):
+                os.makedirs(os.path.join(tmp, name))
+            with patch.dict(os.environ, {"UV_CACHE_DIR": tmp}):
+                bake_venv._clear_uv_download_cache()
+            self.assertEqual(os.listdir(tmp), ["interpreter-v4"])
 
 
 class UvInstallArgvTests(unittest.TestCase):

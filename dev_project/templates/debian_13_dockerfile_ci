@@ -32,6 +32,6 @@ RUN apt-get update && apt-get -y -o Dpkg::Options::="--force-confdef" -o Dpkg::O
         git-core libfontconfig1-dev fontconfig\
         python3-virtualenv virtualenv libev-dev libuv1-dev\
         git postgresql-client ssh \
-        && python3 -m pip install uv
+        && python3 -m pip install 'uv>=0.5,<0.13'
 
 USER $USER_NAME
